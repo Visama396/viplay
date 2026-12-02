@@ -96,6 +96,12 @@ export const es = {
   "lyrics.synced": "Sincronizada",
   "lyrics.original": "Original",
   "lyrics.defaultSecondary": "Romanizada",
+  "lyrics.furigana": "Furigana",
+  "lyrics.textSize": "Tamaño de letra",
+  "lyrics.sizeSmaller": "Letra más pequeña",
+  "lyrics.sizeLarger": "Letra más grande",
+  "lyrics.furiganaHint":
+    "Furigana: escribe la lectura entre corchetes, p. ej. 漢字[かんじ].",
 
   "lyricsEditor.title": "Editar letra",
   "lyricsEditor.back3": "Retroceder 3 segundos",

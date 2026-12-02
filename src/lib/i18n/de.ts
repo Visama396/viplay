@@ -92,6 +92,12 @@ export const de = {
   "lyrics.synced": "Synchronisiert",
   "lyrics.original": "Original",
   "lyrics.defaultSecondary": "Romanisiert",
+  "lyrics.furigana": "Furigana",
+  "lyrics.textSize": "Songtextgröße",
+  "lyrics.sizeSmaller": "Kleinerer Songtext",
+  "lyrics.sizeLarger": "Größerer Songtext",
+  "lyrics.furiganaHint":
+    "Furigana: Lesung in eckigen Klammern, z. B. 漢字[かんじ].",
 
   "lyricsEditor.title": "Songtext bearbeiten",
   "lyricsEditor.back3": "3 Sekunden zurück",

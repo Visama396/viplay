@@ -132,7 +132,29 @@ starts `Ah` at 16s.
 
 Multiple timestamps on one line and `[offset:]` metadata are supported. Upcoming
 lines are dimmed and centered; the active line is enlarged and filled with color
-in time with the singer.
+in time with the singer. Use the **A− / A+** buttons in the lyrics bar to change
+the text size; the choice is remembered on the device.
+
+### Furigana
+
+Japanese lyrics can include ruby annotations. The bracket shorthand applies the
+reading to the preceding kanji word (including trailing okurigana):
+
+```lrc
+[00:12.34]君[きみ]の名前[なまえ]
+```
+
+Other accepted forms:
+
+```lrc
+[00:12.34]{食べる|たべる}
+[00:12.34]漢字《かんじ》
+[00:12.34]<ruby>漢字<rt>かんじ</rt></ruby>
+```
+
+Use the explicit `{base|reading}` or `<ruby>` form when the base starts with
+kana or contains non-kanji characters (e.g. `お茶`). Readings appear above the
+lyrics and follow the karaoke highlight.
 
 To fix or add timestamps while listening, use **Sync lyrics** in the player
 (the song owner or admin): the editor replaces the lyrics pane but keeps the

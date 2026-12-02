@@ -24,6 +24,25 @@
   display: none; /* Chrome, Edge, Safari */
 }
 
+/* Furigana annotations in lyrics. The reading sits above the base text and
+   inherits the line's color (including the karaoke gradient overlay). */
+ruby.viplay-ruby {
+  ruby-position: over;
+}
+
+ruby.viplay-ruby rt {
+  font-size: 0.5em;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  opacity: 0.75;
+  user-select: none;
+}
+
+.viplay-ruby-off ruby.viplay-ruby rt {
+  display: none;
+}
+
 @keyframes viplay-eq {
   0%, 100% {
     transform: scaleY(0.3);

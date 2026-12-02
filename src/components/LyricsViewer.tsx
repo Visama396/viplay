@@ -1,6 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { getActiveLyrics, parseLrc } from "../lib/lrc";
+import { hasRuby } from "../lib/ruby";
 import { useI18n } from "../lib/i18n";
+import RubyText from "./RubyText";
+
+const LYRIC_SIZES = {
+  sm: { active: "text-2xl sm:text-3xl", inactive: "text-xl" },
+  md: { active: "text-3xl sm:text-4xl", inactive: "text-2xl" },
+  lg: { active: "text-4xl sm:text-5xl", inactive: "text-3xl" },
+} as const;
+type LyricSize = keyof typeof LYRIC_SIZES;
+const SIZE_ORDER: LyricSize[] = ["sm", "md", "lg"];
+const DEFAULT_LYRIC_SIZE: LyricSize = "md";
+const LYRIC_SIZE_STORAGE_KEY = "viplay.lyricsSize";
 
 interface LyricsViewerProps {
   content: string | null;
@@ -26,13 +38,39 @@ export default function LyricsViewer({
 }: LyricsViewerProps) {
   const { t } = useI18n();
   const hasSecondary = Boolean(secondaryContent?.trim());
+  // Text size preference, remembered across songs and sessions.
+  const [lyricSize, setLyricSize] = useState<LyricSize>(DEFAULT_LYRIC_SIZE);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(LYRIC_SIZE_STORAGE_KEY);
+      if (raw === "sm" || raw === "md" || raw === "lg") setLyricSize(raw);
+    } catch {
+      // Storage can be unavailable (private mode); keep the default.
+    }
+  }, []);
+  const size = LYRIC_SIZES[lyricSize];
+  const changeSize = (delta: number) => {
+    const index = SIZE_ORDER.indexOf(lyricSize);
+    const next =
+      SIZE_ORDER[Math.min(SIZE_ORDER.length - 1, Math.max(0, index + delta))];
+    if (next === lyricSize) return;
+    setLyricSize(next);
+    try {
+      window.localStorage.setItem(LYRIC_SIZE_STORAGE_KEY, next);
+    } catch {
+      // Non-fatal: the size still applies for this session.
+    }
+  };
   const [mode, setMode] = useState<"primary" | "secondary">("primary");
   // Karaoke wipe on/off. Defaults on; only applies when word timings exist.
   const [karaoke, setKaraoke] = useState(true);
+  // Furigana annotations on/off. Defaults on; only shown when they exist.
+  const [furigana, setFurigana] = useState(true);
   // Reset to the original track when the song (or either track) changes.
   useEffect(() => {
     setMode("primary");
     setKaraoke(true);
+    setFurigana(true);
   }, [content, secondaryContent]);
 
   const activeContent =
@@ -50,6 +88,11 @@ export default function LyricsViewer({
   }, [activeContent]);
 
   const showKaraoke = (parsed?.hasWordTiming ?? false) && karaoke;
+
+  const hasFurigana = useMemo(
+    () => (activeContent ? hasRuby(activeContent) : false),
+    [activeContent],
+  );
 
   // Smooth clock: rAF reading the audio element directly. Falls back to the
   // coarse currentTime prop when no ref is available (or element unmounted).
@@ -201,9 +244,22 @@ export default function LyricsViewer({
           />
         )}
         <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain py-4">
-          <div className="whitespace-pre-wrap break-words text-zinc-300">
-            {activeContent}
+          <div
+            className={`whitespace-pre-wrap break-words ${size.inactive} text-zinc-300 ${
+              furigana ? "" : "viplay-ruby-off"
+            }`}
+          >
+            <RubyText text={activeContent} />
           </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 pb-2 text-xs text-zinc-500">
+          <LyricsSizeControl size={lyricSize} onChange={changeSize} />
+          {hasFurigana && (
+            <FuriganaToggle
+              on={furigana}
+              onToggle={() => setFurigana((on) => !on)}
+            />
+          )}
         </div>
       </div>
     );
@@ -224,7 +280,9 @@ export default function LyricsViewer({
         <div
           ref={innerRef}
           style={{ paddingTop: 16 + edgePad, paddingBottom: 32 + edgePad }}
-          className="m-auto flex min-h-full w-full min-w-0 max-w-full flex-col justify-center gap-2 text-center"
+          className={`m-auto flex min-h-full w-full min-w-0 max-w-full flex-col justify-center gap-2 text-center ${
+            furigana ? "" : "viplay-ruby-off"
+          }`}
         >
           {parsed.lines.map((line, i) => {
           const isActive = active?.lineIndex === i;
@@ -247,10 +305,10 @@ export default function LyricsViewer({
                 <p
                   className={
                     isActive
-                      ? "text-2xl font-semibold sm:text-3xl"
+                      ? `${size.active} font-semibold`
                       : isPast
-                        ? "text-xl text-zinc-300"
-                        : "text-xl text-zinc-600"
+                        ? `${size.inactive} text-zinc-300`
+                        : `${size.inactive} text-zinc-600`
                   }
                 >
                   {line.words.map((w, j) => {
@@ -262,7 +320,7 @@ export default function LyricsViewer({
                           key={j}
                           className={isPast ? "text-zinc-300" : "text-zinc-600"}
                         >
-                          {w.text}
+                          <RubyText text={w.text} />
                           {j < line.words.length - 1 ? " " : ""}
                         </span>
                       );
@@ -285,7 +343,7 @@ export default function LyricsViewer({
                       <span key={j}>
                         <span className="relative inline-block align-baseline">
                           <span className="text-zinc-600">
-                            {w.text}
+                            <RubyText text={w.text} />
                             {j < line.words.length - 1 ? "\u00A0" : ""}
                           </span>
                           <span
@@ -293,7 +351,7 @@ export default function LyricsViewer({
                             className="absolute left-0 top-0 h-full overflow-hidden bg-gradient-to-r from-rose-500 to-pink-400 bg-clip-text text-left whitespace-nowrap text-transparent"
                             style={{ width: `${overlayWidth}%` }}
                           >
-                            {w.text}
+                            <RubyText text={w.text} />
                             {j < line.words.length - 1 ? "\u00A0" : ""}
                           </span>
                         </span>
@@ -310,11 +368,11 @@ export default function LyricsViewer({
                         <span
                           className={
                             isPast
-                              ? "text-xl text-zinc-300"
-                              : "text-xl text-zinc-600"
+                              ? `${size.inactive} text-zinc-300`
+                              : `${size.inactive} text-zinc-600`
                           }
                         >
-                          {line.text}
+                          <RubyText text={line.text} />
                         </span>
                       );
                     }
@@ -336,20 +394,22 @@ export default function LyricsViewer({
                     const fullCount = Math.floor(floatIdx);
                     const frac = floatIdx - fullCount;
                     return (
-                      <span className="text-2xl font-semibold sm:text-3xl">
+                      <span className={`${size.active} font-semibold`}>
                         {tokens.map((tok, j) => {
                           const overlayWidth =
                             j < fullCount ? 100 : j === fullCount ? frac * 100 : 0;
                           return (
                             <span key={j}>
                               <span className="relative inline-block align-baseline">
-                                <span className="text-zinc-600">{tok}</span>
+                                <span className="text-zinc-600">
+                                  <RubyText text={tok} />
+                                </span>
                                 <span
                                   aria-hidden="true"
                                   className="absolute left-0 top-0 h-full overflow-hidden bg-gradient-to-r from-rose-500 to-pink-400 bg-clip-text text-left whitespace-nowrap text-transparent"
                                   style={{ width: `${overlayWidth}%` }}
                                 >
-                                  {tok}
+                                  <RubyText text={tok} />
                                 </span>
                               </span>
                               {j < tokens.length - 1 ? " " : ""}
@@ -364,13 +424,13 @@ export default function LyricsViewer({
                 <p
                   className={
                     isActive
-                      ? "text-2xl font-semibold text-rose-500 sm:text-3xl"
+                      ? `${size.active} font-semibold text-rose-500`
                       : isPast
-                        ? "text-xl text-zinc-300"
-                        : "text-xl text-zinc-600"
+                        ? `${size.inactive} text-zinc-300`
+                        : `${size.inactive} text-zinc-600`
                   }
                 >
-                  {line.text}
+                  <RubyText text={line.text} />
                 </p>
               )}
             </div>
@@ -384,16 +444,16 @@ export default function LyricsViewer({
               {parsed.untimed.map((t, idx) => (
                 <div
                   key={`untimed-${idx}`}
-                  className="break-words px-1 text-xl leading-snug text-zinc-400"
+                  className={`break-words px-1 ${size.inactive} leading-snug text-zinc-400`}
                 >
-                  {t}
+                  <RubyText text={t} />
                 </div>
               ))}
             </div>
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 pb-2 text-xs tabular-nums text-zinc-500">
+      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 pb-2 text-xs tabular-nums text-zinc-500">
         {!followActive && (
           <button
             onClick={() => setFollowActive(true)}
@@ -403,6 +463,13 @@ export default function LyricsViewer({
           </button>
         )}
         <span>{secondsToTime(smoothTime)}</span>
+        <LyricsSizeControl size={lyricSize} onChange={changeSize} />
+        {hasFurigana && (
+          <FuriganaToggle
+            on={furigana}
+            onToggle={() => setFurigana((on) => !on)}
+          />
+        )}
         {parsed.hasWordTiming ? (
           <div className="flex items-center gap-1 rounded-full bg-zinc-900 p-1">
             <button
@@ -441,6 +508,70 @@ function secondsToTime(t: number): string {
   const m = Math.floor(t / 60);
   const s = Math.floor(t % 60);
   return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function LyricsSizeControl({
+  size,
+  onChange,
+}: {
+  size: LyricSize;
+  onChange: (delta: number) => void;
+}) {
+  const { t } = useI18n();
+  const btn =
+    "rounded-full px-2 py-0.5 text-[10px] font-semibold text-zinc-300 transition hover:bg-zinc-800 hover:text-white disabled:opacity-30";
+  return (
+    <div
+      className="flex items-center gap-1 rounded-full bg-zinc-900 p-1"
+      role="group"
+      aria-label={t("lyrics.textSize")}
+    >
+      <button
+        type="button"
+        onClick={() => onChange(-1)}
+        disabled={size === "sm"}
+        aria-label={t("lyrics.sizeSmaller")}
+        title={t("lyrics.sizeSmaller")}
+        className={btn}
+      >
+        A−
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(1)}
+        disabled={size === "lg"}
+        aria-label={t("lyrics.sizeLarger")}
+        title={t("lyrics.sizeLarger")}
+        className={btn}
+      >
+        A+
+      </button>
+    </div>
+  );
+}
+
+function FuriganaToggle({
+  on,
+  onToggle,
+}: {
+  on: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={on}
+      className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition ${
+        on
+          ? "bg-rose-500 text-white"
+          : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white"
+      }`}
+    >
+      {t("lyrics.furigana")}
+    </button>
+  );
 }
 
 function LyricsToggle({

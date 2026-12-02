@@ -202,6 +202,9 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
               <p className="mt-1 text-xs text-zinc-500">
                 {t("upload.lrcHelp")}
               </p>
+              <p className="mt-1 text-xs text-zinc-500">
+                {t("lyrics.furiganaHint")}
+              </p>
             </div>
           ) : (
             <div>

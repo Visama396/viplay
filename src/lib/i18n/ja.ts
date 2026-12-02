@@ -89,6 +89,12 @@ export const ja = {
   "lyrics.synced": "同期済み",
   "lyrics.original": "オリジナル",
   "lyrics.defaultSecondary": "ローマ字",
+  "lyrics.furigana": "ふりがな",
+  "lyrics.textSize": "文字サイズ",
+  "lyrics.sizeSmaller": "文字を小さく",
+  "lyrics.sizeLarger": "文字を大きく",
+  "lyrics.furiganaHint":
+    "ふりがな: 漢字[かんじ] のように読みを角括弧で囲みます。",
 
   "lyricsEditor.title": "歌詞を編集",
   "lyricsEditor.back3": "3秒戻る",

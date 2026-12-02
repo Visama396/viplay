@@ -215,6 +215,9 @@ export default function EditSongDialog({ song, artists = [], albums = [], allGen
               <p className="mt-1 text-xs text-zinc-500">
                 {t("edit.lrcHelp")}
               </p>
+              <p className="mt-1 text-xs text-zinc-500">
+                {t("lyrics.furiganaHint")}
+              </p>
             </div>
           ) : (
             <div>

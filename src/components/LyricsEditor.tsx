@@ -254,6 +254,7 @@ export default function LyricsEditor({
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 pt-2">
         <p className="text-[11px] text-zinc-500">{t("lyricsEditor.help")}</p>
+        <p className="text-[11px] text-zinc-500">{t("lyrics.furiganaHint")}</p>
         {error && <p className="ml-auto text-xs text-red-400">{errorText(error)}</p>}
         <div className="ml-auto flex items-center gap-2">
           <button

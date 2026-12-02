@@ -96,6 +96,12 @@ export const uk = {
   "lyrics.synced": "Синхронізовано",
   "lyrics.original": "Оригінал",
   "lyrics.defaultSecondary": "Романізація",
+  "lyrics.furigana": "Фуріґана",
+  "lyrics.textSize": "Розмір тексту",
+  "lyrics.sizeSmaller": "Дрібніший текст",
+  "lyrics.sizeLarger": "Більший текст",
+  "lyrics.furiganaHint":
+    "Фуріґана: записуйте читання в квадратних дужках, напр. 漢字[かんじ].",
 
   "lyricsEditor.title": "Редагувати текст",
   "lyricsEditor.back3": "Назад на 3 секунди",
