@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { getActiveLyrics, parseLrc } from "../lib/lrc";
 import { hasRuby } from "../lib/ruby";
+import { hasJapanese } from "../lib/language";
 import { useI18n } from "../lib/i18n";
 import RubyText from "./RubyText";
 
@@ -88,6 +89,13 @@ export default function LyricsViewer({
   }, [activeContent]);
 
   const showKaraoke = (parsed?.hasWordTiming ?? false) && karaoke;
+
+  // Japanese lines render in Noto Sans JP so kana/kanji get their intended
+  // glyphs, while Latin lines stay in Noto Sans.
+  const japaneseLines = useMemo(
+    () => (parsed ? parsed.lines.map((line) => hasJapanese(line.text)) : []),
+    [parsed],
+  );
 
   const hasFurigana = useMemo(
     () => (activeContent ? hasRuby(activeContent) : false),
@@ -246,8 +254,8 @@ export default function LyricsViewer({
         <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain py-4">
           <div
             className={`whitespace-pre-wrap break-words ${size.inactive} text-zinc-300 ${
-              furigana ? "" : "viplay-ruby-off"
-            }`}
+              hasJapanese(activeContent) ? "font-jp" : ""
+            } ${furigana ? "" : "viplay-ruby-off"}`}
           >
             <RubyText text={activeContent} />
           </div>
@@ -296,8 +304,8 @@ export default function LyricsViewer({
               }}
               onClick={onSeek ? () => onSeek(line.time + 0.01) : undefined}
               className={`min-w-0 max-w-full break-words px-1 leading-snug transition-colors duration-300 ${
-                !isActive && !isPast ? "opacity-40" : ""
-              } ${
+                japaneseLines[i] ? "font-jp" : ""
+              } ${!isActive && !isPast ? "opacity-40" : ""} ${
                 onSeek ? "cursor-pointer rounded-lg hover:bg-zinc-800/40" : ""
               }`}
             >
@@ -444,7 +452,9 @@ export default function LyricsViewer({
               {parsed.untimed.map((t, idx) => (
                 <div
                   key={`untimed-${idx}`}
-                  className={`break-words px-1 ${size.inactive} leading-snug text-zinc-400`}
+                  className={`break-words px-1 ${size.inactive} leading-snug text-zinc-400 ${
+                    hasJapanese(t) ? "font-jp" : ""
+                  }`}
                 >
                   <RubyText text={t} />
                 </div>

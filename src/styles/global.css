@@ -2,8 +2,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  /* Site-wide typeface. Noto Sans JP follows as a fallback so CJK glyphs
+     anywhere in the UI pick up its Japanese-designed forms. */
+  --font-sans: "Noto Sans", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  /* Explicit utility (`font-jp`) for Japanese lyrics. */
+  --font-jp: "Noto Sans JP", "Noto Sans", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
 @layer base {
   html {
+    font-family: var(--font-sans);
     background-color: var(--color-zinc-950);
     color-scheme: dark;
   }

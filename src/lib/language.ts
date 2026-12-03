@@ -16,6 +16,16 @@ export const DEFAULT_LANGUAGE: Language = "es";
 
 const STORAGE_KEY = "viplay.language";
 
+/**
+ * Hiragana, katakana, halfwidth katakana and CJK ideographs. Used to pick
+ * Noto Sans JP for lyric lines written in Japanese.
+ */
+const JAPANESE_TEXT = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]/;
+
+export function hasJapanese(text: string): boolean {
+  return JAPANESE_TEXT.test(text);
+}
+
 export function isLanguage(value: unknown): value is Language {
   return LANGUAGES.some((entry) => entry.code === value);
 }
