@@ -23,6 +23,11 @@ export const gl = {
   "common.songsCount": "Cancións ({count})",
   "common.searchSongs": "Buscar cancións...",
 
+  "share.share": "Compartir",
+  "share.copied": "Ligazón copiada",
+  "share.shared": "Ligazón compartida",
+  "share.failed": "Non se puido copiar a ligazón",
+
   "home.subtitle": "Explora cancións e listas",
   "home.upload": "Subir",
   "home.searchPlaceholder": "Buscar cancións...",
@@ -31,6 +36,7 @@ export const gl = {
   "home.mostListened": "Máis escoitado",
   "home.lastAdded": "Últimos engadidos",
   "home.allSongs": "Todas as cancións",
+  "home.albums": "Álbums",
   "home.loadingSong": "Cargando canción",
   "home.noSongsFound": "Non se atoparon cancións",
   "home.addToPlaylist": "Engadir á lista",

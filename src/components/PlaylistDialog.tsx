@@ -11,6 +11,7 @@ import {
   updatePlaylistMeta,
 } from "../lib/playlists";
 import { useI18n } from "../lib/i18n";
+import ShareButton from "./ShareButton";
 
 interface PlaylistDialogProps {
   /** Manage an existing playlist, or the id of one being loaded after create. */
@@ -159,15 +160,24 @@ export default function PlaylistDialog({
         <h2 className="text-xl font-bold text-white">
           {creating ? t("playlistDialog.newTitle") : t("playlistDialog.editTitle")}
         </h2>
-        <button
-          onClick={onClose}
-          className="text-zinc-500 transition hover:text-white"
-          aria-label={t("common.close")}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
-          </svg>
-        </button>
+        <div className="flex items-center gap-3">
+          {playlist && playlist.is_public && playlist.songs.length > 0 && (
+            <ShareButton
+              target={{ kind: "playlist", id: playlist.id }}
+              title={playlist.name}
+              className="text-zinc-500 hover:text-white"
+            />
+          )}
+          <button
+            onClick={onClose}
+            className="text-zinc-500 transition hover:text-white"
+            aria-label={t("common.close")}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {creating ? (

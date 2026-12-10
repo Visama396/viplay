@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import Home from "./Home";
 import Player from "./Player";
 import LibrarySidebar from "./LibrarySidebar";
@@ -26,6 +33,7 @@ import {
   RECENT_LIMIT,
 } from "../lib/catalog";
 import { addSongToPlaylist, copyPlaylist, isPlaylistOwner } from "../lib/playlists";
+import { readShareTarget } from "../lib/share";
 import { shuffleAvoidingFirst, shuffleItems } from "../lib/shuffle";
 import type { Account } from "../lib/auth";
 import { getCurrentAccount, logout } from "../lib/auth";
@@ -368,6 +376,33 @@ export default function App() {
     setView("player");
   }, []);
 
+  // A shared link (`?song=<id>` / `?playlist=<id>`) starts playback as soon
+  // as the library is loaded. Only the first load may consume it, so later
+  // data refreshes don't restart the same queue.
+  const shareTargetHandled = useRef(false);
+  useEffect(() => {
+    if (loading || shareTargetHandled.current) return;
+    shareTargetHandled.current = true;
+
+    const target = readShareTarget();
+    if (!target) return;
+
+    if (target.kind === "song") {
+      const song = songs.find((s) => s.id === target.id);
+      if (!song) return;
+      setActivePlaylist(null);
+      setShuffle(false);
+      switchQueue([song]);
+      return;
+    }
+
+    const playlist = playlists.find((pl) => pl.id === target.id);
+    if (!playlist || playlist.songs.length === 0) return;
+    setActivePlaylist(playlist);
+    setShuffle(false);
+    switchQueue(playlist.songs);
+  }, [loading, songs, playlists, switchQueue]);
+
   const goToBrowse = useCallback(() => setView("browse"), []);
   const goToPlayer = useCallback(() => setView("player"), []);
 
@@ -529,6 +564,7 @@ export default function App() {
           {!playerOpen && (
             <Home
               songs={songs}
+              albums={albums}
               playlists={playlists}
               recentIds={recentIds}
               loading={loading}

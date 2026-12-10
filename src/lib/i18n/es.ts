@@ -28,6 +28,11 @@ export const es = {
   "common.songsCount": "Canciones ({count})",
   "common.searchSongs": "Buscar canciones...",
 
+  "share.share": "Compartir",
+  "share.copied": "Enlace copiado",
+  "share.shared": "Enlace compartido",
+  "share.failed": "No se pudo copiar el enlace",
+
   "home.subtitle": "Explora canciones y listas",
   "home.upload": "Subir",
   "home.searchPlaceholder": "Buscar canciones...",
@@ -36,6 +41,7 @@ export const es = {
   "home.mostListened": "Más escuchado",
   "home.lastAdded": "Últimos añadidos",
   "home.allSongs": "Todas las canciones",
+  "home.albums": "Álbumes",
   "home.loadingSong": "Cargando canción",
   "home.noSongsFound": "No se encontraron canciones",
   "home.addToPlaylist": "Añadir a lista",

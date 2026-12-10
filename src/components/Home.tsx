@@ -1,8 +1,20 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { getPublicUrl } from "../lib/supabase";
-import { artistCredit, songArtistKeys, type ArtistEntry } from "../lib/catalog";
+import {
+  artistCredit,
+  primaryArtistKey,
+  songArtistKeys,
+  type ArtistEntry,
+} from "../lib/catalog";
 import type { Account } from "../lib/auth";
-import type { PlaylistWithSongs, Song } from "../lib/types";
+import type { Album, PlaylistWithSongs, Song } from "../lib/types";
 import { isPlaylistOwner } from "../lib/playlists";
 import { Skeleton } from "./ui/skeleton";
 import TiltedCard from "./TiltedCard.jsx";
@@ -14,6 +26,7 @@ const SKELETON_COUNT = 5;
 
 export interface HomeProps {
   songs: Song[];
+  albums: Album[];
   playlists: PlaylistWithSongs[];
   recentIds: string[];
   loading?: boolean;
@@ -35,6 +48,7 @@ export interface HomeProps {
 
 export default function Home({
   songs,
+  albums,
   playlists,
   recentIds = [],
   loading = false,
@@ -55,8 +69,26 @@ export default function Home({
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [addMenuSongId, setAddMenuSongId] = useState<string | null>(null);
+  const [albumKey, setAlbumKey] = useState<string | null>(null);
 
   const activeArtist = artistEntries.find((a) => a.key === artistKey) ?? null;
+
+  // The album grid and its filter belong to one artist. Searching clears the
+  // album filter so the search can reach the artist's whole catalog.
+  useEffect(() => {
+    setAlbumKey(null);
+  }, [artistKey]);
+  useEffect(() => {
+    if (query) setAlbumKey(null);
+  }, [query]);
+
+  const { albums: artistAlbums, keyBySong: albumKeyBySong } = useMemo(
+    () => groupArtistAlbums(songs, albums, artistKey),
+    [songs, albums, artistKey],
+  );
+  const selectedAlbum =
+    artistAlbums.find((album) => album.key === albumKey) ?? null;
+  const activeAlbumKey = selectedAlbum?.key ?? null;
 
   const filtered = songs.filter((s) => {
     if (
@@ -66,6 +98,9 @@ export default function Home({
       return false;
     }
     if (artistKey && !songArtistKeys(s).includes(artistKey)) return false;
+    if (activeAlbumKey && albumKeyBySong.get(s.id) !== activeAlbumKey) {
+      return false;
+    }
     if (!query) return true;
     const q = query.toLowerCase();
     return (
@@ -153,6 +188,64 @@ export default function Home({
       )}
 
       <div className="px-6 pb-6">
+        {activeArtist && !query && artistAlbums.length > 0 && (
+          <div className="mb-7">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
+                {t("home.albums")}
+              </h2>
+              {selectedAlbum && (
+                <button
+                  onClick={() => setAlbumKey(null)}
+                  className="text-xs font-medium text-rose-400 transition hover:text-rose-300"
+                >
+                  {t("home.allSongs")}
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+              {artistAlbums.map((album) => {
+                const isSelected = album.key === activeAlbumKey;
+                return (
+                  <button
+                    key={album.key}
+                    type="button"
+                    onClick={() => setAlbumKey(isSelected ? null : album.key)}
+                    aria-pressed={isSelected}
+                    className={`group flex flex-col rounded-xl p-3 text-left transition ${
+                      isSelected
+                        ? "bg-rose-500/15 ring-1 ring-rose-500/60"
+                        : "bg-zinc-900 hover:bg-zinc-800"
+                    }`}
+                  >
+                    <div className="aspect-square w-full overflow-hidden rounded-lg bg-zinc-800">
+                      {album.artworkPath ? (
+                        <img
+                          src={getPublicUrl("artwork", album.artworkPath)}
+                          alt={t("common.artworkAlt", { title: album.title })}
+                          className="h-full w-full object-cover transition group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-3xl font-bold text-zinc-600">
+                          {album.title.trim().charAt(0).toUpperCase() || "♪"}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-2 truncate text-sm font-semibold text-zinc-100">
+                      {album.title}
+                    </div>
+                    <div className="mt-0.5 truncate text-xs text-zinc-500">
+                      {album.year != null ? `${album.year} · ` : ""}
+                      {t("common.songsCount", { count: album.songs.length })}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {loading && isBrowsing && (
           <>
             <Section title={t("home.recentlyListened")} padded>
@@ -190,11 +283,17 @@ export default function Home({
             ))}
           </Section>
         )}
-        {isBrowsing && (
+        {isBrowsing ? (
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">
             {t("home.allSongs")}
           </h2>
-        )}
+        ) : activeArtist ? (
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">
+            {selectedAlbum
+              ? selectedAlbum.title
+              : t("common.songsCount", { count: filtered.length })}
+          </h2>
+        ) : null}
         <div className="flex max-h-[35rem] flex-col overflow-y-auto pr-1">
           {loading
             ? <SongRowSkeletons />
@@ -351,6 +450,73 @@ export default function Home({
   );
 }
 
+
+interface ArtistAlbum {
+  key: string;
+  title: string;
+  year: number | null;
+  artworkPath: string | null;
+  songs: Song[];
+}
+
+/**
+ * Groups an artist's own (non-featured) songs into albums for the artist view.
+ * Catalog album rows provide canonical titles and years; older songs without
+ * an album link fall back to the free-text album column so they still get a
+ * card.
+ */
+function groupArtistAlbums(
+  songs: Song[],
+  albums: Album[],
+  artistKey: string | null,
+): { albums: ArtistAlbum[]; keyBySong: Map<string, string> } {
+  const keyBySong = new Map<string, string>();
+  if (!artistKey) return { albums: [], keyBySong };
+
+  const albumById = new Map(albums.map((album) => [album.id, album]));
+  const groups = new Map<string, ArtistAlbum>();
+
+  for (const song of songs) {
+    if (primaryArtistKey(song) !== artistKey) continue;
+
+    const catalogAlbum = song.album_id
+      ? albumById.get(song.album_id)
+      : undefined;
+    const title = catalogAlbum?.title ?? song.album?.trim();
+    if (!title) continue;
+
+    const key = catalogAlbum
+      ? `id:${catalogAlbum.id}`
+      : `text:${title.toLowerCase()}`;
+    keyBySong.set(song.id, key);
+
+    const existing = groups.get(key);
+    if (existing) {
+      existing.songs.push(song);
+      if (!existing.artworkPath && song.artwork_path) {
+        existing.artworkPath = song.artwork_path;
+      }
+      if (existing.year == null && catalogAlbum?.year != null) {
+        existing.year = catalogAlbum.year;
+      }
+    } else {
+      groups.set(key, {
+        key,
+        title,
+        year: catalogAlbum?.year ?? null,
+        artworkPath: song.artwork_path,
+        songs: [song],
+      });
+    }
+  }
+
+  const newest = (album: ArtistAlbum) =>
+    Math.max(...album.songs.map((song) => +new Date(song.created_at)));
+  const list = [...groups.values()].sort(
+    (a, b) => newest(b) - newest(a) || a.title.localeCompare(b.title),
+  );
+  return { albums: list, keyBySong };
+}
 
 /** Five placeholder cards for the recently/most listened rails. */
 function RailSkeletons({ count = SKELETON_COUNT }: { count?: number }) {

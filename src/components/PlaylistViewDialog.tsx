@@ -1,6 +1,7 @@
 import { artistCredit } from "../lib/catalog";
 import type { PlaylistWithSongs, Song } from "../lib/types";
 import { useI18n } from "../lib/i18n";
+import ShareButton from "./ShareButton";
 
 interface PlaylistViewDialogProps {
   playlist: PlaylistWithSongs;
@@ -33,15 +34,24 @@ export default function PlaylistViewDialog({
             })}
           </p>
         </div>
-        <button
-          onClick={() => onOpenChange(false)}
-          className="shrink-0 text-zinc-500 transition hover:text-white"
-          aria-label={t("common.close")}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
-          </svg>
-        </button>
+        <div className="flex shrink-0 items-center gap-3">
+          {playlist.is_public && songs.length > 0 && (
+            <ShareButton
+              target={{ kind: "playlist", id: playlist.id }}
+              title={playlist.name}
+              className="text-zinc-500 hover:text-white"
+            />
+          )}
+          <button
+            onClick={() => onOpenChange(false)}
+            className="shrink-0 text-zinc-500 transition hover:text-white"
+            aria-label={t("common.close")}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div className="mb-2 flex items-center justify-between">

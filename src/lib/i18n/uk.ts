@@ -23,6 +23,11 @@ export const uk = {
   "common.songsCount": "Пісні ({count})",
   "common.searchSongs": "Пошук пісень...",
 
+  "share.share": "Поділитися",
+  "share.copied": "Посилання скопійовано",
+  "share.shared": "Посилання надіслано",
+  "share.failed": "Не вдалося скопіювати посилання",
+
   "home.subtitle": "Огляд пісень і плейлистів",
   "home.upload": "Завантажити",
   "home.searchPlaceholder": "Пошук пісень...",
@@ -31,6 +36,7 @@ export const uk = {
   "home.mostListened": "Найбільше прослухано",
   "home.lastAdded": "Останні додані",
   "home.allSongs": "Усі пісні",
+  "home.albums": "Альбоми",
   "home.loadingSong": "Завантаження пісні",
   "home.noSongsFound": "Пісень не знайдено",
   "home.addToPlaylist": "Додати до плейлиста",

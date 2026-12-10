@@ -10,6 +10,7 @@ import { SidebarTrigger } from "./ui/sidebar";
 import { saveLyrics } from "../lib/upload";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import PlaylistViewDialog from "./PlaylistViewDialog";
+import ShareButton from "./ShareButton";
 import { useI18n } from "../lib/i18n";
 
 const VOLUME_STORAGE_KEY = "viplay.volume";
@@ -704,6 +705,12 @@ export default function Player({
                 {t("player.delete")}
               </button>
             )}
+            <ShareButton
+              target={{ kind: "song", id: song.id }}
+              title={`${song.title} — ${artistCredit(song)}`}
+              label={t("share.share")}
+              className={`shrink-0 items-center rounded-full border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:border-zinc-500 hover:text-white ${canEdit ? "" : "ml-auto"}`}
+            />
           </div>
 
           <div className="flex min-h-0 flex-1 items-stretch justify-center gap-8 overflow-hidden px-4">

@@ -23,6 +23,11 @@ export const ja = {
   "common.songsCount": "曲（{count}）",
   "common.searchSongs": "曲を検索...",
 
+  "share.share": "共有",
+  "share.copied": "リンクをコピーしました",
+  "share.shared": "リンクを共有しました",
+  "share.failed": "リンクをコピーできませんでした",
+
   "home.subtitle": "曲とプレイリストを探す",
   "home.upload": "アップロード",
   "home.searchPlaceholder": "曲を検索...",
@@ -31,6 +36,7 @@ export const ja = {
   "home.mostListened": "よく聴く曲",
   "home.lastAdded": "最近追加された曲",
   "home.allSongs": "すべての曲",
+  "home.albums": "アルバム",
   "home.loadingSong": "曲を読み込み中",
   "home.noSongsFound": "曲が見つかりません",
   "home.addToPlaylist": "プレイリストに追加",

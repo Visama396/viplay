@@ -3,6 +3,7 @@ import type { ArtistEntry } from "../lib/catalog";
 import type { PlaylistWithSongs } from "../lib/types";
 import { isPlaylistOwner } from "../lib/playlists";
 import { useI18n } from "../lib/i18n";
+import ShareButton from "./ShareButton";
 import { Skeleton } from "./ui/skeleton";
 import {
   Sidebar,
@@ -163,6 +164,13 @@ export default function LibrarySidebar({
                             {pl.songs.length}
                           </span>
                         </button>
+                        {pl.is_public && pl.songs.length > 0 && (
+                          <ShareButton
+                            target={{ kind: "playlist", id: pl.id }}
+                            title={pl.name}
+                            className="shrink-0 rounded-full p-1.5 text-zinc-500 opacity-0 hover:bg-zinc-700 hover:text-white group-hover/pl:opacity-100 [@media(hover:none)]:opacity-100"
+                          />
+                        )}
                         {owner && (
                           <button
                             onClick={() => {

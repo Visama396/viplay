@@ -8,6 +8,8 @@ stored in Supabase Storage, with metadata kept in Postgres tables.
 ## Features
 
 - Browse songs and playlists
+- Artist view: picking an artist in the sidebar shows their albums as clickable
+  cover cards; choosing one filters the song list to that album
 - Home sections: Recently listened, Most listened, Songs by artist, All songs
   (Recently listened syncs across devices for logged-in users and stays
   per-device for guests; Most listened uses shared play counts and falls back
@@ -21,6 +23,9 @@ stored in Supabase Storage, with metadata kept in Postgres tables.
   from the same album can share one artwork file instead of duplicating it
 - Play / pause, previous / next, and seek
 - Queue management (play a single song within all songs, or a whole playlist)
+- Shareable links: `?song=<id>` plays one song and `?playlist=<id>` starts a
+  public playlist from the top; the share button uses the native share sheet
+  on supported devices and copies the link everywhere else
 - Karaoke-style synced lyrics (LRC format, line-level and word-level
   `<mm:ss.xx>` tags synced to playback)
 - In-player lyrics timing editor: keep the audio controls while editing, jump
@@ -54,6 +59,7 @@ stored in Supabase Storage, with metadata kept in Postgres tables.
 │   ├── upload.ts         # in-app song/file upload (client-side)
 │   ├── catalog.ts        # artists/albums/genres fetch + ensure, recent plays
 │   ├── playlists.ts      # playlist CRUD, copy, add/remove songs
+│   ├── share.ts          # song/playlist share links (native share or copy)
 │   ├── types.ts          # Song / Playlist types
 │   └── lrc.ts            # LRC parser + karaoke sync helpers
     ├── components/
@@ -67,6 +73,7 @@ stored in Supabase Storage, with metadata kept in Postgres tables.
     │   ├── ui/combobox.tsx     # autocomplete combobox (cmdk-powered)
     │   ├── ui/skeleton.tsx     # skeleton placeholder
     │   ├── Player.tsx        # audio element + controls
+    │   ├── ShareButton.tsx   # share/copy link button with feedback
     │   ├── LyricsViewer.tsx  # synced karaoke lyrics
     │   └── LyricsEditor.tsx  # in-player LRC editing + timestamp stamping
     ├── layouts/
