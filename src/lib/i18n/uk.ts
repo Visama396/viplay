@@ -231,6 +231,7 @@ export const uk = {
   "metadata.genrePlaceholder": "Введіть або виберіть жанр...",
   "metadata.searchGenres": "Пошук жанрів...",
   "metadata.newGenre": "Новий жанр \"{name}\"",
+  "metadata.noMatches": "Немає збігів",
   "metadata.suggested": "Запропоновані жанри",
   "metadata.fromAlbum": "з інших пісень цього альбому",
   "metadata.fromArtist": "з пісень цього виконавця",

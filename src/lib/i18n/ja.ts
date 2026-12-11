@@ -222,6 +222,7 @@ export const ja = {
   "metadata.genrePlaceholder": "ジャンルを入力または選択...",
   "metadata.searchGenres": "ジャンルを検索...",
   "metadata.newGenre": "新しいジャンル「{name}」",
+  "metadata.noMatches": "一致する項目はありません",
   "metadata.suggested": "おすすめジャンル",
   "metadata.fromAlbum": "このアルバムの他の曲から",
   "metadata.fromArtist": "このアーティストの曲から",

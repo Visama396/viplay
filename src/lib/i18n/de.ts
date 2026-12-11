@@ -226,6 +226,7 @@ export const de = {
   "metadata.genrePlaceholder": "Genre eingeben oder auswählen...",
   "metadata.searchGenres": "Genres suchen...",
   "metadata.newGenre": "Neues Genre \"{name}\"",
+  "metadata.noMatches": "Keine Treffer",
   "metadata.suggested": "Vorgeschlagene Genres",
   "metadata.fromAlbum": "aus anderen Songs dieses Albums",
   "metadata.fromArtist": "aus den Songs dieses Künstlers",

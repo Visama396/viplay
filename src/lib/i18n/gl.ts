@@ -227,6 +227,7 @@ export const gl = {
   "metadata.genrePlaceholder": "Escribe ou escolle un xénero...",
   "metadata.searchGenres": "Buscar xéneros...",
   "metadata.newGenre": "Novo xénero \"{name}\"",
+  "metadata.noMatches": "Sen coincidencias",
   "metadata.suggested": "Xéneros suxeridos",
   "metadata.fromAlbum": "doutras cancións deste álbum",
   "metadata.fromArtist": "das cancións deste artista",

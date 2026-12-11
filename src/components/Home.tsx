@@ -17,12 +17,23 @@ import type { Account } from "../lib/auth";
 import type { Album, PlaylistWithSongs, Song } from "../lib/types";
 import { isPlaylistOwner } from "../lib/playlists";
 import { Skeleton } from "./ui/skeleton";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "./ui/combobox";
 import TiltedCard from "./TiltedCard.jsx";
 import { SidebarTrigger } from "./ui/sidebar";
 import { useI18n } from "../lib/i18n";
 
 /** Placeholder cards/rows shown in each section while the library loads. */
 const SKELETON_COUNT = 5;
+
+/** Rows rendered per batch in the all-songs list; more load on scroll. */
+const SONG_PAGE_SIZE = 50;
 
 export interface HomeProps {
   songs: Song[];
@@ -70,6 +81,9 @@ export default function Home({
   const [query, setQuery] = useState("");
   const [addMenuSongId, setAddMenuSongId] = useState<string | null>(null);
   const [albumKey, setAlbumKey] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(SONG_PAGE_SIZE);
+  const listRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const activeArtist = artistEntries.find((a) => a.key === artistKey) ?? null;
 
@@ -113,6 +127,36 @@ export default function Home({
   });
 
   const isBrowsing = !query && !genre && !artistKey;
+
+  // The all-songs list renders in batches. Any filter change starts over so
+  // the first screen is not immediately followed by a huge scrolled list.
+  useEffect(() => {
+    setVisibleCount(SONG_PAGE_SIZE);
+    listRef.current?.scrollTo({ top: 0 });
+  }, [query, genre, artistKey, activeAlbumKey]);
+
+  const visibleSongs = filtered.slice(0, visibleCount);
+
+  // Append the next batch when the end of the list scrolls into view. The
+  // list scrolls inside its own container, so that is the observer root.
+  useEffect(() => {
+    const root = listRef.current;
+    const sentinel = sentinelRef.current;
+    if (!root || !sentinel || visibleCount >= filtered.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((count) =>
+            Math.min(count + SONG_PAGE_SIZE, filtered.length),
+          );
+        }
+      },
+      { root, rootMargin: "0px 0px 200px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visibleCount, filtered.length]);
 
   const lastAdded = [...songs]
     .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
@@ -159,12 +203,61 @@ export default function Home({
       </div>
 
       <div className="px-6 pb-3">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("home.searchPlaceholder")}
-          className="w-full rounded-full border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm text-zinc-200 outline-none placeholder:text-zinc-500 focus:border-rose-500 sm:max-w-md"
-        />
+        <Combobox<Song>
+          items={filtered}
+          filter={null}
+          inputValue={query}
+          onInputValueChange={(value) => setQuery(value)}
+          onValueChange={(song) => {
+            if (song) onPlay([song]);
+          }}
+          itemToStringLabel={(song) => song.title}
+          isItemEqualToValue={(a, b) => a.id === b.id}
+          autoHighlight
+          limit={8}
+        >
+          <ComboboxInput
+            aria-label={t("home.searchPlaceholder")}
+            placeholder={t("home.searchPlaceholder")}
+            showTrigger={false}
+            showClear={query !== ""}
+            className="h-10 w-full rounded-full border-zinc-700 bg-zinc-900 text-sm text-zinc-200 shadow-none transition-colors focus-within:border-rose-500 sm:max-w-md [&_button]:text-zinc-400 [&_button:hover]:bg-zinc-800 [&_button:hover]:text-white [&_input]:px-4 [&_input]:text-zinc-200 [&_input]:placeholder:text-zinc-500"
+          />
+          <ComboboxContent className="rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 shadow-xl ring-0">
+            <ComboboxEmpty className="py-3 text-zinc-500">
+              {t("home.noSongsFound")}
+            </ComboboxEmpty>
+            <ComboboxList>
+              {(song) => (
+                <ComboboxItem
+                  key={song.id}
+                  value={song}
+                  className="cursor-pointer gap-3 rounded-lg px-2 py-2 text-zinc-200 data-[highlighted]:bg-zinc-800 data-[highlighted]:text-white"
+                >
+                  {song.artwork_path ? (
+                    <img
+                      src={getPublicUrl("artwork", song.artwork_path)}
+                      alt=""
+                      className="h-9 w-9 shrink-0 rounded-md object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-xs font-bold text-zinc-500">
+                      {song.title.trim().charAt(0).toUpperCase() || "♪"}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">
+                      {song.title}
+                    </div>
+                    <div className="truncate text-xs text-zinc-400">
+                      {artistCredit(song)}
+                    </div>
+                  </div>
+                </ComboboxItem>
+              )}
+            </ComboboxList>
+          </ComboboxContent>
+        </Combobox>
       </div>
 
       {activeArtist && (
@@ -294,10 +387,13 @@ export default function Home({
               : t("common.songsCount", { count: filtered.length })}
           </h2>
         ) : null}
-        <div className="flex max-h-[35rem] flex-col overflow-y-auto pr-1">
+        <div
+          ref={listRef}
+          className="flex max-h-[35rem] flex-col overflow-y-auto pr-1"
+        >
           {loading
             ? <SongRowSkeletons />
-            : filtered.map((song) => {
+            : visibleSongs.map((song) => {
             const isCurrent = song.id === currentId;
             const isAdmin = account?.username === "visama396";
             const isOwner = account != null && song.uploaded_by === account.id;
@@ -439,6 +535,13 @@ export default function Home({
               </div>
             );
           })}
+          {!loading && visibleCount < filtered.length && (
+            <div
+              ref={sentinelRef}
+              aria-hidden="true"
+              className="h-10 shrink-0"
+            />
+          )}
           {!loading && filtered.length === 0 && (
             <p className="py-16 text-center text-zinc-500">
               {t("home.noSongsFound")}

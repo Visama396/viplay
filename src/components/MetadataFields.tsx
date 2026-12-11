@@ -1,6 +1,13 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Album, Artist, Song } from "../lib/types";
-import { Combobox } from "./ui/combobox";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "./ui/combobox";
 import { useI18n } from "../lib/i18n";
 
 export interface MetadataValue {
@@ -174,10 +181,10 @@ export function MetadataFields({
           <label className="mb-1 block text-xs text-zinc-400">
             {t("metadata.artist")}
           </label>
-          <Combobox
+          <SuggestionField
             options={artists.map((a) => ({ value: a.name }))}
             value={value.artist}
-            onChange={(artist) =>
+            onCommit={(artist) =>
               onChange({
                 ...value,
                 artist,
@@ -187,18 +194,20 @@ export function MetadataFields({
               })
             }
             placeholder={t("metadata.artistPlaceholder")}
-            searchPlaceholder={t("metadata.searchArtists")}
             createLabel={(q) => t("metadata.newArtist", { name: q })}
+            noMatchesLabel={t("metadata.noMatches")}
+            inputClass={inputClass}
+            commitOnBlur
           />
         </div>
         <div>
           <label className="mb-1 block text-xs text-zinc-400">
             {t("metadata.album")}
           </label>
-          <Combobox
+          <SuggestionField
             options={albumOptions}
             value={value.album}
-            onChange={(album) => {
+            onCommit={(album) => {
               const match = albumChoices.find((al) => sameName(al.title, album));
               set({
                 album,
@@ -219,8 +228,10 @@ export function MetadataFields({
               if (coverSong?.artwork_path) onReuseCover(coverSong.artwork_path);
             }}
             placeholder={t("metadata.albumPlaceholder")}
-            searchPlaceholder={t("metadata.searchAlbums")}
             createLabel={(q) => t("metadata.newAlbum", { name: q })}
+            noMatchesLabel={t("metadata.noMatches")}
+            inputClass={inputClass}
+            commitOnBlur
           />
         </div>
       </div>
@@ -230,17 +241,18 @@ export function MetadataFields({
           {t("metadata.featured")}{" "}
           <span className="text-zinc-600">{t("metadata.optional")}</span>
         </label>
-        <Combobox
-          key={value.featuredArtists.join("|")}
+        <SuggestionField
           options={featuredOptions}
           value={featuredDraft}
-          onChange={(name) => {
+          onCommit={(name) => {
             addFeaturedArtist(name);
             setFeaturedDraft("");
           }}
           placeholder={t("metadata.addFeatured")}
-          searchPlaceholder={t("metadata.searchArtists")}
           createLabel={(q) => t("metadata.newArtist", { name: q })}
+          noMatchesLabel={t("metadata.noMatches")}
+          inputClass={inputClass}
+          clearOnCommit
         />
         {value.featuredArtists.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
@@ -286,17 +298,18 @@ export function MetadataFields({
           <label className="mb-1 block text-xs text-zinc-400">
             {t("metadata.addGenre")}
           </label>
-          <Combobox
-            key={value.genres.join("|")}
+          <SuggestionField
             options={unusedGenres.map((g) => ({ value: g }))}
             value={genreDraft}
-            onChange={(g) => {
+            onCommit={(g) => {
               addGenre(g);
               setGenreDraft("");
             }}
             placeholder={t("metadata.genrePlaceholder")}
-            searchPlaceholder={t("metadata.searchGenres")}
             createLabel={(q) => t("metadata.newGenre", { name: q })}
+            noMatchesLabel={t("metadata.noMatches")}
+            inputClass={inputClass}
+            clearOnCommit
           />
         </div>
       </div>
@@ -364,5 +377,149 @@ export function MetadataFields({
         </div>
       )}
     </>
+  );
+}
+
+interface SuggestionOption {
+  value: string;
+  hint?: string;
+  /** Synthetic row that turns the typed text into a new value. */
+  create?: boolean;
+}
+
+interface SuggestionFieldProps {
+  value: string;
+  options: SuggestionOption[];
+  /** Called with the chosen or typed value. */
+  onCommit: (value: string) => void;
+  placeholder: string;
+  createLabel: (query: string) => string;
+  noMatchesLabel: string;
+  inputClass: string;
+  /** Commit free text when the field loses focus (artist / album). */
+  commitOnBlur?: boolean;
+  /** Reset the input after a pick so it can add another value (feat. / genre). */
+  clearOnCommit?: boolean;
+}
+
+/**
+ * Field-level wrapper around the shadcn combobox primitives. It keeps a local
+ * input value while the form value is committed on blur, pick, or by choosing
+ * the "create" row, and it narrows suggestions as the user types.
+ */
+function SuggestionField({
+  value,
+  options,
+  onCommit,
+  placeholder,
+  createLabel,
+  noMatchesLabel,
+  inputClass,
+  commitOnBlur = false,
+  clearOnCommit = false,
+}: SuggestionFieldProps) {
+  const [query, setQuery] = useState(value);
+  // Base UI fills the input right after selecting an item. Add-only fields
+  // clear themselves instead, so swallow that fill.
+  const swallowInputFill = useRef(false);
+
+  // Follow external value changes (edit dialog data, form resets).
+  useEffect(() => {
+    setQuery(value);
+  }, [value]);
+
+  const cleanQuery = query.trim();
+  const lowerQuery = cleanQuery.toLowerCase();
+  const matches = options.filter((option) =>
+    option.value.toLowerCase().includes(lowerQuery),
+  );
+  const isExisting = options.some(
+    (option) => option.value.trim().toLowerCase() === lowerQuery,
+  );
+  const items: SuggestionOption[] =
+    cleanQuery && !isExisting
+      ? [...matches, { value: cleanQuery, create: true }]
+      : matches;
+
+  const inputClasses = `${inputClass} h-auto focus-within:border-rose-500 focus-within:ring-0 [&_input]:h-auto [&_input]:px-0 [&_input]:py-0 [&_input]:text-sm [&_input]:placeholder:text-zinc-500`;
+  // Base UI passes both item values and source items to these helpers.
+  const labelOf = (item: string | SuggestionOption) =>
+    typeof item === "string" ? item : item.value;
+
+  return (
+    <Combobox<string, false, SuggestionOption>
+      items={items}
+      filter={null}
+      inputValue={query}
+      onInputValueChange={(next) => {
+        if (swallowInputFill.current) {
+          swallowInputFill.current = false;
+          setQuery("");
+          return;
+        }
+        setQuery(next);
+      }}
+      onValueChange={(selected) => {
+        if (selected == null) {
+          // Clearing an artist/album should empty the form field right away.
+          if (!clearOnCommit && value !== "") onCommit("");
+          return;
+        }
+        onCommit(selected);
+        if (clearOnCommit) {
+          swallowInputFill.current = true;
+          setQuery("");
+        }
+      }}
+      itemToStringLabel={labelOf}
+      itemToStringValue={labelOf}
+      autoHighlight
+    >
+      <ComboboxInput
+        placeholder={placeholder}
+        showTrigger={false}
+        showClear={query !== ""}
+        onBlur={(event) => {
+          if (!commitOnBlur) return;
+          // Ignore blurs into the input's own controls (e.g. the clear button).
+          const next = event.relatedTarget;
+          if (next && event.currentTarget.parentElement?.contains(next)) return;
+          if (cleanQuery !== value) onCommit(cleanQuery);
+        }}
+        className={inputClasses}
+      />
+      <ComboboxContent className="rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100 shadow-xl ring-0">
+        <ComboboxEmpty className="py-2 text-center text-xs text-zinc-500">
+          {noMatchesLabel}
+        </ComboboxEmpty>
+        <ComboboxList>
+          {(item) => (
+            <ComboboxItem
+              key={item.create ? `${item.value}:create` : item.value}
+              value={item.value}
+              className="cursor-pointer gap-2 rounded-lg px-2 py-1.5 text-zinc-200 data-[highlighted]:bg-zinc-800 data-[highlighted]:text-white"
+            >
+              {item.create ? (
+                <>
+                  <span className="shrink-0 text-rose-400">+</span>
+                  <span className="min-w-0 flex-1 truncate text-rose-400">
+                    {createLabel(item.value)}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="min-w-0 flex-1 truncate">{item.value}</span>
+                  {item.hint && (
+                    <span className="shrink-0 text-[11px] text-zinc-500">
+                      {item.hint}
+                    </span>
+                  )}
+                </>
+              )}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
   );
 }
