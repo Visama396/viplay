@@ -44,6 +44,7 @@ import {
   type Language,
 } from "../lib/language";
 import { I18nProvider, translate, translateError } from "../lib/i18n";
+import { songTitle } from "../lib/titles";
 import type {
   Album,
   Artist,
@@ -308,10 +309,12 @@ export default function App() {
 
     async function load() {
       try {
-        const [songsRes, playlistsRes, catalog] = await Promise.all([
+        const [songsRes, playlistsRes, catalog, titlesRes] = await Promise.all([
           supabase.from("songs").select("*").order("created_at", { ascending: false }),
           supabase.from("playlists").select("*").order("created_at"),
           fetchCatalog(),
+          // Optional: tolerant of the song_titles table not existing yet.
+          supabase.from("song_titles").select("song_id, language, title"),
         ]);
 
         if (cancelled) return;
@@ -331,12 +334,25 @@ export default function App() {
         // song's display name from artists.name, falling back to the free-text
         // songs.artist column for rows without a catalog link.
         const artistNames = artistNameMap(catalog.artists);
+        const titleTranslations = new Map<string, Record<string, string>>();
+        if (!titlesRes.error) {
+          for (const row of (titlesRes.data ?? []) as Array<{
+            song_id: string;
+            language: string;
+            title: string;
+          }>) {
+            const map = titleTranslations.get(row.song_id) ?? {};
+            map[row.language] = row.title;
+            titleTranslations.set(row.song_id, map);
+          }
+        }
         const resolvedSongs: Song[] = (songsRes.data ?? []).map((s: Song) => ({
           ...s,
           artist: artistDisplayName(s, artistNames),
           genres: catalog.songGenres.get(s.id) ?? [],
           featured_artists: catalog.songFeaturedArtists.get(s.id) ?? [],
           featured_artist_ids: catalog.songFeaturedArtistIds.get(s.id) ?? [],
+          title_translations: titleTranslations.get(s.id) ?? {},
         }));
         const songById = new Map(resolvedSongs.map((s) => [s.id, s]));
 
@@ -522,7 +538,7 @@ export default function App() {
       seen.add(s.artwork_path);
       options.push({
         path: s.artwork_path,
-        title: s.title,
+        title: songTitle(s, language),
         artist: s.artist,
         album: s.album,
       });

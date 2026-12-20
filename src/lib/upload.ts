@@ -4,11 +4,14 @@ import {
   ensureArtist,
   setSongFeaturedArtists,
   setSongGenres,
+  setSongTitles,
 } from "./catalog";
 import type { Song } from "./types";
 
 export interface UploadInput {
   title: string;
+  /** Optional localized titles keyed by language code. */
+  titleTranslations?: Record<string, string> | null;
   artist: string;
   album?: string;
   /** Release year for the album (creates/updates the album row). */
@@ -222,11 +225,17 @@ export async function uploadSong(input: UploadInput): Promise<UploadResult> {
     await setSongFeaturedArtists((data as Song).id, featuredArtists);
   }
 
+  if (data && input.titleTranslations && Object.keys(input.titleTranslations).length > 0) {
+    await setSongTitles((data as Song).id, input.titleTranslations);
+  }
+
   return { song: data as Song };
 }
 
 export interface EditInput {
   title: string;
+  /** Localized titles to set. Null/undefined leaves them unchanged. */
+  titleTranslations?: Record<string, string> | null;
   artist: string;
   album?: string;
   /** Release year for the album. Undefined leaves it unchanged. */
@@ -483,6 +492,10 @@ export async function updateSong(
       .map((name) => name.trim())
       .filter((name) => name && name.toLowerCase() !== artist.toLowerCase());
     await setSongFeaturedArtists(songId, featuredArtists);
+  }
+
+  if (input.titleTranslations != null) {
+    await setSongTitles(songId, input.titleTranslations);
   }
 
   // Row now points at the new objects (or no lyrics); old ones are garbage.

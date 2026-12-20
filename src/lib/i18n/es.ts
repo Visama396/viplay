@@ -154,6 +154,10 @@ export const es = {
   "playlistDialog.makeCopy": "Hacer una copia",
   "playlistDialog.deleteConfirm": "¿Eliminar la lista \"{name}\"?",
 
+  "titles.localized": "Títulos por idioma",
+  "titles.localizedHint":
+    "(opcional: si queda vacío, se usa el título predeterminado)",
+
   "upload.title": "Subir una canción",
   "upload.uploadingFiles": "Subiendo archivos...",
   "upload.titleLabel": "Título *",

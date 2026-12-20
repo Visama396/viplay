@@ -158,6 +158,10 @@ export const uk = {
   "playlistDialog.makeCopy": "Створити копію",
   "playlistDialog.deleteConfirm": "Видалити плейлист \"{name}\"?",
 
+  "titles.localized": "Назви мовами",
+  "titles.localizedHint":
+    "(необов'язково — порожнє поле використовує назву за замовчуванням)",
+
   "upload.title": "Завантажити пісню",
   "upload.uploadingFiles": "Завантаження файлів...",
   "upload.titleLabel": "Назва *",

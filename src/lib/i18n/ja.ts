@@ -151,6 +151,9 @@ export const ja = {
   "playlistDialog.deleteConfirm":
     "プレイリスト「{name}」を削除しますか？",
 
+  "titles.localized": "言語別のタイトル",
+  "titles.localizedHint": "（任意 — 空欄ならデフォルトのタイトルを使用）",
+
   "upload.title": "曲をアップロード",
   "upload.uploadingFiles": "ファイルをアップロード中...",
   "upload.titleLabel": "タイトル *",

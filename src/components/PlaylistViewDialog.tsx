@@ -1,6 +1,7 @@
 import { artistCredit } from "../lib/catalog";
 import type { PlaylistWithSongs, Song } from "../lib/types";
 import { useI18n } from "../lib/i18n";
+import { songTitle } from "../lib/titles";
 import ShareButton from "./ShareButton";
 
 interface PlaylistViewDialogProps {
@@ -18,7 +19,7 @@ export default function PlaylistViewDialog({
   currentSongId,
   isPlaying = false,
 }: PlaylistViewDialogProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const songs = playlist.songs;
 
   const isCurrentSong = (id: string) => id === currentSongId;
@@ -74,49 +75,52 @@ export default function PlaylistViewDialog({
         </p>
       ) : (
         <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-2">
-          {songs.map((s) => (
-            <li
-              key={s.id}
-              className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-zinc-800/60"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm text-zinc-200">{s.title}</div>
-                <div className="truncate text-xs text-zinc-500">{artistCredit(s)}</div>
-              </div>
-              <button
-                onClick={() => onPlay([s], playlist)}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-zinc-200 transition hover:bg-rose-500 hover:text-white"
-                aria-label={
-                  isCurrentSong(s.id)
-                    ? t("playlistView.nowPlaying", { title: s.title })
-                    : t("playlistView.playSong", { title: s.title })
-                }
+          {songs.map((s) => {
+            const title = songTitle(s, language);
+            return (
+              <li
+                key={s.id}
+                className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-zinc-800/60"
               >
-                {isCurrentSong(s.id) && isPlaying ? (
-                  <span
-                    className="flex h-3.5 items-center gap-0.5"
-                    aria-hidden="true"
-                  >
-                    {[0, 1, 2, 3].map((i) => (
-                      <span
-                        key={i}
-                        className="w-0.5 rounded-full bg-current"
-                        style={{
-                          height: "60%",
-                          animation: "viplay-eq 0.8s ease-in-out infinite",
-                          animationDelay: `${i * 0.13}s`,
-                        }}
-                      />
-                    ))}
-                  </span>
-                ) : (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                )}
-              </button>
-            </li>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm text-zinc-200">{title}</div>
+                  <div className="truncate text-xs text-zinc-500">{artistCredit(s)}</div>
+                </div>
+                <button
+                  onClick={() => onPlay([s], playlist)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-zinc-200 transition hover:bg-rose-500 hover:text-white"
+                  aria-label={
+                    isCurrentSong(s.id)
+                      ? t("playlistView.nowPlaying", { title })
+                      : t("playlistView.playSong", { title })
+                  }
+                >
+                  {isCurrentSong(s.id) && isPlaying ? (
+                    <span
+                      className="flex h-3.5 items-center gap-0.5"
+                      aria-hidden="true"
+                    >
+                      {[0, 1, 2, 3].map((i) => (
+                        <span
+                          key={i}
+                          className="w-0.5 rounded-full bg-current"
+                          style={{
+                            height: "60%",
+                            animation: "viplay-eq 0.8s ease-in-out infinite",
+                            animationDelay: `${i * 0.13}s`,
+                          }}
+                        />
+                      ))}
+                    </span>
+                  ) : (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

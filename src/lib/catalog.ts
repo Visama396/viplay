@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { normalizeTitleTranslations } from "./titles";
 import type { Album, Artist, Genre, Song } from "./types";
 
 export interface Catalog {
@@ -328,6 +329,27 @@ export async function setSongFeaturedArtists(
       );
   } catch {
     // Catalog links are best-effort; the song row itself is already saved.
+  }
+}
+
+/** Replaces a song's localized titles. No-op on failure (best-effort). */
+export async function setSongTitles(
+  songId: string,
+  translations: Record<string, string>,
+): Promise<void> {
+  try {
+    const rows = Object.entries(normalizeTitleTranslations(translations)).map(
+      ([language, title]) => ({ song_id: songId, language, title }),
+    );
+    const { error: delErr } = await supabase
+      .from("song_titles")
+      .delete()
+      .eq("song_id", songId);
+    if (delErr) return;
+    if (rows.length === 0) return;
+    await supabase.from("song_titles").insert(rows);
+  } catch {
+    // Translations are best-effort; the song row itself is already saved.
   }
 }
 

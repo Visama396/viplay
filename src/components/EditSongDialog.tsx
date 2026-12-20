@@ -3,6 +3,7 @@ import { fetchLyrics, updateSong } from "../lib/upload";
 import type { Album, Artist, ArtworkOption, Song } from "../lib/types";
 import { ArtworkField } from "./ArtworkField";
 import { MetadataFields, type MetadataValue } from "./MetadataFields";
+import TitleTranslationsFields from "./TitleTranslationsFields";
 import { useI18n } from "../lib/i18n";
 
 interface EditSongDialogProps {
@@ -23,6 +24,9 @@ type LyricsMode = "text" | "file";
 export default function EditSongDialog({ song, artists = [], albums = [], allGenres = [], songs = [], covers = [], onClose, onSaved }: EditSongDialogProps) {
   const { t, errorText } = useI18n();
   const [title, setTitle] = useState(song.title);
+  const [titleTranslations, setTitleTranslations] = useState<
+    Record<string, string>
+  >(() => ({ ...(song.title_translations ?? {}) }));
   const [meta, setMeta] = useState<MetadataValue>({
     artist: song.artist,
     album: song.album ?? "",
@@ -89,6 +93,7 @@ export default function EditSongDialog({ song, artists = [], albums = [], allGen
 
     const result = await updateSong(song.id, {
       title,
+      titleTranslations,
       artist: meta.artist,
       album: meta.album,
       year: meta.year.trim() === "" ? null : Number.isFinite(parsedYear) ? parsedYear : null,
@@ -148,6 +153,13 @@ export default function EditSongDialog({ song, artists = [], albums = [], allGen
             maxLength={120}
           />
         </div>
+
+        <TitleTranslationsFields
+          defaultTitle={title.trim()}
+          value={titleTranslations}
+          onChange={setTitleTranslations}
+          inputClass={inputClass}
+        />
 
         <MetadataFields
           artists={artists}

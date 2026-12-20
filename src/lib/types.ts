@@ -22,6 +22,12 @@ export interface Song {
   uploaded_by: string | null;
   /** How many times the song has been played (0 until 0012 is applied). */
   play_count?: number;
+  /**
+   * Optional localized titles keyed by language code (e.g. { ja: "..." }).
+   * `title` remains the default used when the current language has no entry.
+   * Attached client-side from song_titles.
+   */
+  title_translations?: Record<string, string>;
   created_at: string;
 }
 

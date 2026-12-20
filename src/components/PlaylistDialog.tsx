@@ -11,6 +11,7 @@ import {
   updatePlaylistMeta,
 } from "../lib/playlists";
 import { useI18n } from "../lib/i18n";
+import { songTitle, songTitleMatchesQuery } from "../lib/titles";
 import ShareButton from "./ShareButton";
 
 interface PlaylistDialogProps {
@@ -35,7 +36,7 @@ export default function PlaylistDialog({
   onChanged,
   onPlay,
 }: PlaylistDialogProps) {
-  const { t, errorText } = useI18n();
+  const { t, errorText, language } = useI18n();
   const [name, setName] = useState(playlist?.name ?? "");
   const [description, setDescription] = useState(playlist?.description ?? "");
   const [isPublic, setIsPublic] = useState(playlist?.is_public ?? true);
@@ -62,7 +63,7 @@ export default function PlaylistDialog({
       (s) =>
         !inPlaylist.has(s.id) &&
         (!q ||
-          s.title.toLowerCase().includes(q) ||
+          songTitleMatchesQuery(s, addQuery) ||
           s.artist.toLowerCase().includes(q) ||
           (s.featured_artists ?? []).some((a) => a.toLowerCase().includes(q))),
     );
@@ -318,25 +319,28 @@ export default function PlaylistDialog({
               </p>
             ) : (
               <ul className="max-h-48 space-y-1 overflow-y-auto">
-                {playlist.songs.map((s) => (
-                  <li
-                    key={s.id}
-                    className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-zinc-800/60"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm text-zinc-200">{s.title}</div>
-                      <div className="truncate text-xs text-zinc-500">{artistCredit(s)}</div>
-                    </div>
-                    <button
-                      onClick={() => handleRemove(s.id)}
-                      disabled={busy}
-                      className="shrink-0 rounded-full px-2 py-1 text-xs text-zinc-500 transition hover:bg-red-600 hover:text-white disabled:opacity-50"
-                      aria-label={t("playlistDialog.removeSongAria", { title: s.title })}
+                {playlist.songs.map((s) => {
+                  const title = songTitle(s, language);
+                  return (
+                    <li
+                      key={s.id}
+                      className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-zinc-800/60"
                     >
-                      {t("common.remove")}
-                    </button>
-                  </li>
-                ))}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm text-zinc-200">{title}</div>
+                        <div className="truncate text-xs text-zinc-500">{artistCredit(s)}</div>
+                      </div>
+                      <button
+                        onClick={() => handleRemove(s.id)}
+                        disabled={busy}
+                        className="shrink-0 rounded-full px-2 py-1 text-xs text-zinc-500 transition hover:bg-red-600 hover:text-white disabled:opacity-50"
+                        aria-label={t("playlistDialog.removeSongAria", { title })}
+                      >
+                        {t("common.remove")}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
@@ -358,7 +362,9 @@ export default function PlaylistDialog({
                   className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-zinc-800/60"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm text-zinc-200">{s.title}</div>
+                    <div className="truncate text-sm text-zinc-200">
+                      {songTitle(s, language)}
+                    </div>
                     <div className="truncate text-xs text-zinc-500">{artistCredit(s)}</div>
                   </div>
                   <button

@@ -40,6 +40,10 @@ stored in Supabase Storage, with metadata kept in Postgres tables.
 - UI translated into Spanish (default), German, Galician, Ukrainian and
   Japanese. Signed-in users pick their language in **Account**; the choice is
   stored on the account and applied automatically on any other device.
+- Localized song titles: each song keeps its default title plus optional
+  per-language titles (edited in the upload/edit dialogs). The player and
+  lists show the title for the selected UI language, falling back to the
+  default when a translation is missing; search matches all titles.
 
 ## Project Structure
 

@@ -28,6 +28,7 @@ import {
 import TiltedCard from "./TiltedCard.jsx";
 import { SidebarTrigger } from "./ui/sidebar";
 import { useI18n } from "../lib/i18n";
+import { songTitle, songTitleMatchesQuery } from "../lib/titles";
 
 /** Placeholder cards/rows shown in each section while the library loads. */
 const SKELETON_COUNT = 5;
@@ -77,7 +78,7 @@ export default function Home({
   artistKey,
   onSelectArtist,
 }: HomeProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [query, setQuery] = useState("");
   const [addMenuSongId, setAddMenuSongId] = useState<string | null>(null);
   const [albumKey, setAlbumKey] = useState<string | null>(null);
@@ -118,7 +119,7 @@ export default function Home({
     if (!query) return true;
     const q = query.toLowerCase();
     return (
-      s.title.toLowerCase().includes(q) ||
+      songTitleMatchesQuery(s, query) ||
       s.artist.toLowerCase().includes(q) ||
       (s.featured_artists ?? []).some((a) => a.toLowerCase().includes(q)) ||
       (s.album ?? "").toLowerCase().includes(q) ||
@@ -211,7 +212,7 @@ export default function Home({
           onValueChange={(song) => {
             if (song) onPlay([song]);
           }}
-          itemToStringLabel={(song) => song.title}
+          itemToStringLabel={(song) => songTitle(song, language)}
           isItemEqualToValue={(a, b) => a.id === b.id}
           autoHighlight
           limit={8}
@@ -228,33 +229,36 @@ export default function Home({
               {t("home.noSongsFound")}
             </ComboboxEmpty>
             <ComboboxList>
-              {(song) => (
-                <ComboboxItem
-                  key={song.id}
-                  value={song}
-                  className="cursor-pointer gap-3 rounded-lg px-2 py-2 text-zinc-200 data-[highlighted]:bg-zinc-800 data-[highlighted]:text-white"
-                >
-                  {song.artwork_path ? (
-                    <img
-                      src={getPublicUrl("artwork", song.artwork_path)}
-                      alt=""
-                      className="h-9 w-9 shrink-0 rounded-md object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-xs font-bold text-zinc-500">
-                      {song.title.trim().charAt(0).toUpperCase() || "♪"}
+              {(song) => {
+                const title = songTitle(song, language);
+                return (
+                  <ComboboxItem
+                    key={song.id}
+                    value={song}
+                    className="cursor-pointer gap-3 rounded-lg px-2 py-2 text-zinc-200 data-[highlighted]:bg-zinc-800 data-[highlighted]:text-white"
+                  >
+                    {song.artwork_path ? (
+                      <img
+                        src={getPublicUrl("artwork", song.artwork_path)}
+                        alt=""
+                        className="h-9 w-9 shrink-0 rounded-md object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-xs font-bold text-zinc-500">
+                        {title.trim().charAt(0).toUpperCase() || "♪"}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">
+                        {title}
+                      </div>
+                      <div className="truncate text-xs text-zinc-400">
+                        {artistCredit(song)}
+                      </div>
                     </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">
-                      {song.title}
-                    </div>
-                    <div className="truncate text-xs text-zinc-400">
-                      {artistCredit(song)}
-                    </div>
-                  </div>
-                </ComboboxItem>
-              )}
+                  </ComboboxItem>
+                );
+              }}
             </ComboboxList>
           </ComboboxContent>
         </Combobox>
@@ -399,6 +403,7 @@ export default function Home({
             const isOwner = account != null && song.uploaded_by === account.id;
             const canEdit = isAdmin || isOwner;
             const menuOpen = addMenuSongId === song.id;
+            const title = songTitle(song, language);
             return (
               <div
                 key={song.id}
@@ -413,17 +418,17 @@ export default function Home({
                 {song.artwork_path ? (
                   <img
                     src={getPublicUrl("artwork", song.artwork_path)}
-                    alt={t("common.artworkAlt", { title: song.title })}
+                    alt={t("common.artworkAlt", { title })}
                     className="h-10 w-10 shrink-0 rounded-lg object-cover"
                   />
                 ) : (
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-sm font-bold text-zinc-600">
-                    {song.title.trim().charAt(0).toUpperCase() || "♪"}
+                    {title.trim().charAt(0).toUpperCase() || "♪"}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-zinc-100">
-                    {song.title}
+                    {title}
                   </div>
                   <div className="truncate text-xs text-zinc-400">{artistCredit(song)}</div>
                 </div>
@@ -475,7 +480,7 @@ export default function Home({
                         setAddMenuSongId(menuOpen ? null : song.id);
                       }}
                       className="rounded-full border border-zinc-700 px-3 py-1 text-xs font-medium text-zinc-300 transition hover:border-zinc-500 hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                      aria-label={t("home.addSongToPlaylist", { title: song.title })}
+                      aria-label={t("home.addSongToPlaylist", { title })}
                       title={t("home.addToPlaylist")}
                     >
                       +
@@ -830,23 +835,24 @@ function RailCard({
   /** Enables the React Bits tilt + glare effect (Recently / Most listened). */
   tilt?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const title = songTitle(song, language);
   const content = (
     <>
       {song.artwork_path ? (
         <img
           src={getPublicUrl("artwork", song.artwork_path)}
-          alt={t("common.artworkAlt", { title: song.title })}
+          alt={t("common.artworkAlt", { title })}
           className="aspect-square w-full rounded-lg object-cover"
           loading="lazy"
         />
       ) : (
         <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-zinc-800 text-2xl font-bold text-zinc-600">
-          {song.title.trim().charAt(0).toUpperCase() || "♪"}
+          {title.trim().charAt(0).toUpperCase() || "♪"}
         </div>
       )}
       <div className="mt-2 truncate text-sm font-semibold text-zinc-100">
-        {song.title}
+        {title}
       </div>
       <div className="truncate text-xs text-zinc-400">{artistCredit(song)}</div>
       {plays != null && plays > 0 && (
@@ -889,7 +895,7 @@ function RailCard({
         intro={false}
         gyroscope={false}
         showTooltip={false}
-        altText={`${song.title} — ${artistCredit(song)}`}
+        altText={`${title} — ${artistCredit(song)}`}
         onClick={() => onPlay([song])}
       >
         <div className="w-full cursor-pointer rounded-xl bg-zinc-900 p-3 text-left">

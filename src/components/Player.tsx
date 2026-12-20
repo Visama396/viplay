@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import PlaylistViewDialog from "./PlaylistViewDialog";
 import ShareButton from "./ShareButton";
 import { useI18n } from "../lib/i18n";
+import { songTitle } from "../lib/titles";
 
 const VOLUME_STORAGE_KEY = "viplay.volume";
 const DEFAULT_VOLUME = 0.5;
@@ -87,7 +88,7 @@ export default function Player({
   onToggleShuffle,
   onLyricsSaved,
 }: PlayerProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const audioRef = useRef<HTMLAudioElement>(null);
   /** Scales the vinyl. Driven imperatively at 60fps to avoid re-renders. */
   const pulseRef = useRef<HTMLDivElement>(null);
@@ -102,6 +103,7 @@ export default function Player({
   const [loop, setLoop] = useState<0 | 1 | 2>(0); // 0 = off, 1 = song, 2 = playlist
 
   const song: Song | undefined = queue[currentIndex];
+  const title = song ? songTitle(song, language) : "";
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -350,7 +352,7 @@ export default function Player({
     if (!("mediaSession" in navigator) || !song) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: song.title,
+        title,
         artist: artistCredit(song),
         album: song.album ?? undefined,
         artwork: song.artwork_path
@@ -367,7 +369,7 @@ export default function Player({
     }
   }, [
     song?.id,
-    song?.title,
+    title,
     song?.artist,
     song?.featured_artists,
     song?.album,
@@ -536,7 +538,7 @@ export default function Player({
             >
               <img
                 src={getPublicUrl("artwork", song.artwork_path)}
-                alt={t("common.artworkAlt", { title: song.title })}
+                alt={t("common.artworkAlt", { title })}
                 className="h-12 w-12 rounded-lg object-cover"
               />
             </button>
@@ -547,7 +549,7 @@ export default function Player({
             aria-label={t("player.expand")}
           >
             <div className="truncate text-sm font-semibold text-white">
-              {song.title}
+              {title}
             </div>
             <div className="truncate text-xs text-zinc-400">{artistCredit(song)}</div>
             <div className="truncate text-[11px] tabular-nums text-zinc-500">
@@ -669,7 +671,7 @@ export default function Player({
                 onClick={() => setEditingLyrics(true)}
                 disabled={lyricsLoading}
                 className="ml-auto flex items-center gap-1.5 rounded-full border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:border-zinc-500 hover:text-white disabled:opacity-50"
-                aria-label={t("player.editLyricsFor", { title: song.title })}
+                aria-label={t("player.editLyricsFor", { title })}
                 title={t("player.editLyricsTitle")}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -707,7 +709,7 @@ export default function Player({
             )}
             <ShareButton
               target={{ kind: "song", id: song.id }}
-              title={`${song.title} — ${artistCredit(song)}`}
+              title={`${title} — ${artistCredit(song)}`}
               label={t("share.share")}
               className={`shrink-0 items-center rounded-full border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:border-zinc-500 hover:text-white ${canEdit ? "" : "ml-auto"}`}
             />
@@ -765,7 +767,7 @@ export default function Player({
                       <div className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.16),transparent_45%)]" />
                       <img
                         src={getPublicUrl("artwork", song.artwork_path)}
-                        alt={t("common.artworkAlt", { title: song.title })}
+                        alt={t("common.artworkAlt", { title })}
                         className="absolute left-1/2 top-1/2 aspect-square w-[58%] -translate-x-1/2 -translate-y-1/2 rounded-full object-cover ring-2 ring-black/60"
                       />
                       {/* Spindle hole at the very center. */}
@@ -775,7 +777,7 @@ export default function Player({
                 </div>
               )}
               <div className="text-center">
-                <div className="truncate text-lg font-semibold text-white">{song.title}</div>
+                <div className="truncate text-lg font-semibold text-white">{title}</div>
                 <div className="truncate text-sm text-zinc-400">{artistCredit(song)}</div>
               </div>
             </div>

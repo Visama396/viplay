@@ -182,6 +182,19 @@ create index if not exists idx_song_featured_artists_artist
   on public.song_featured_artists (artist_id);
 
 -- ===========================================================================
+-- 9b. Song title translations
+-- ===========================================================================
+-- Optional localized titles per song. `songs.title` stays the default/fallback
+-- title used whenever a language has no translation. Language codes mirror
+-- src/lib/language.ts.
+create table if not exists public.song_titles (
+  song_id uuid not null references public.songs (id) on delete cascade,
+  language text not null,
+  title text not null check (btrim(title) <> ''),
+  primary key (song_id, language)
+);
+
+-- ===========================================================================
 -- 10. Recently played history (signed-in users)
 -- ===========================================================================
 create table if not exists public.recent_plays (
@@ -717,6 +730,46 @@ create policy "Song featured artists insert own"
 
 create policy "Song featured artists delete own"
   on public.song_featured_artists for delete
+  to authenticated
+  using (
+    exists (
+      select 1 from public.songs s
+      where s.id = song_id
+        and (s.uploaded_by = public.current_account_id() or public.is_admin())
+    )
+  );
+
+-- ===========================================================================
+-- 22b. Song title translations RLS
+-- ===========================================================================
+alter table public.song_titles enable row level security;
+
+drop policy if exists "Song titles are publicly readable" on public.song_titles;
+drop policy if exists "Song titles insert" on public.song_titles;
+drop policy if exists "Song titles insert own" on public.song_titles;
+drop policy if exists "Song titles delete" on public.song_titles;
+drop policy if exists "Song titles delete own" on public.song_titles;
+
+create policy "Song titles are publicly readable"
+  on public.song_titles for select
+  to anon, authenticated
+  using (true);
+
+-- Title translations belong to a song, so only its uploader (or admin) may
+-- manage them. Mirrors the song_genres policies; saves replace the rows.
+create policy "Song titles insert own"
+  on public.song_titles for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from public.songs s
+      where s.id = song_id
+        and (s.uploaded_by = public.current_account_id() or public.is_admin())
+    )
+  );
+
+create policy "Song titles delete own"
+  on public.song_titles for delete
   to authenticated
   using (
     exists (

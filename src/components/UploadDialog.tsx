@@ -4,6 +4,7 @@ import type { Album, Artist, ArtworkOption, Song } from "../lib/types";
 import { uploadSong } from "../lib/upload";
 import { ArtworkField } from "./ArtworkField";
 import { MetadataFields, type MetadataValue } from "./MetadataFields";
+import TitleTranslationsFields from "./TitleTranslationsFields";
 import { useI18n } from "../lib/i18n";
 
 interface UploadDialogProps {
@@ -30,6 +31,9 @@ const emptyMetadata: MetadataValue = {
 export default function UploadDialog({ account, artists = [], albums = [], allGenres = [], songs = [], covers = [], onClose, onUploaded }: UploadDialogProps) {
   const { t, errorText } = useI18n();
   const [title, setTitle] = useState("");
+  const [titleTranslations, setTitleTranslations] = useState<
+    Record<string, string>
+  >({});
   const [meta, setMeta] = useState<MetadataValue>(emptyMetadata);
   const [audio, setAudio] = useState<File | null>(null);
   const [artwork, setArtwork] = useState<File | null>(null);
@@ -61,6 +65,7 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
 
     const result = await uploadSong({
       title,
+      titleTranslations,
       artist: meta.artist,
       album: meta.album,
       year: Number.isFinite(parsedYear) ? parsedYear : null,
@@ -125,6 +130,13 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
             placeholder={t("upload.songTitlePlaceholder")}
           />
         </div>
+
+        <TitleTranslationsFields
+          defaultTitle={title.trim()}
+          value={titleTranslations}
+          onChange={setTitleTranslations}
+          inputClass={inputClass}
+        />
 
         <MetadataFields
           artists={artists}
