@@ -8,6 +8,8 @@ interface TitleTranslationsFieldsProps {
   value: Record<string, string>;
   onChange: (value: Record<string, string>) => void;
   inputClass: string;
+  /** Render the inputs directly, without the collapsible wrapper. */
+  embedded?: boolean;
 }
 
 /**
@@ -19,12 +21,54 @@ export default function TitleTranslationsFields({
   value,
   onChange,
   inputClass,
+  embedded = false,
 }: TitleTranslationsFieldsProps) {
   const { t } = useI18n();
   const idPrefix = useId();
   const [open, setOpen] = useState(() =>
     Object.values(value).some((title) => title.trim() !== ""),
   );
+
+  const fields = (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {LANGUAGES.map((language) => {
+        const inputId = `${idPrefix}-${language.code}`;
+        return (
+          <div key={language.code}>
+            <label
+              htmlFor={inputId}
+              className="mb-1 block text-xs text-zinc-400"
+            >
+              {language.label}
+            </label>
+            <input
+              id={inputId}
+              type="text"
+              value={value[language.code] ?? ""}
+              onChange={(e) =>
+                onChange({ ...value, [language.code]: e.target.value })
+              }
+              className={inputClass}
+              maxLength={120}
+              placeholder={defaultTitle || t("upload.songTitlePlaceholder")}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  if (embedded) {
+    return (
+      <div>
+        <div className="mb-2 text-xs text-zinc-400">
+          {t("titles.localized")}{" "}
+          <span className="text-zinc-600">{t("titles.localizedHint")}</span>
+        </div>
+        {fields}
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-xl border border-zinc-800">
@@ -41,32 +85,7 @@ export default function TitleTranslationsFields({
         <span className="text-lg leading-none">{open ? "−" : "+"}</span>
       </button>
       {open && (
-        <div className="grid gap-3 border-t border-zinc-800 p-4 sm:grid-cols-2">
-          {LANGUAGES.map((language) => {
-            const inputId = `${idPrefix}-${language.code}`;
-            return (
-              <div key={language.code}>
-                <label
-                  htmlFor={inputId}
-                  className="mb-1 block text-xs text-zinc-400"
-                >
-                  {language.label}
-                </label>
-                <input
-                  id={inputId}
-                  type="text"
-                  value={value[language.code] ?? ""}
-                  onChange={(e) =>
-                    onChange({ ...value, [language.code]: e.target.value })
-                  }
-                  className={inputClass}
-                  maxLength={120}
-                  placeholder={defaultTitle || t("upload.songTitlePlaceholder")}
-                />
-              </div>
-            );
-          })}
-        </div>
+        <div className="border-t border-zinc-800 p-4">{fields}</div>
       )}
     </div>
   );

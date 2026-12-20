@@ -3,6 +3,7 @@ import { fetchLyrics, updateSong } from "../lib/upload";
 import type { Album, Artist, ArtworkOption, Song } from "../lib/types";
 import { ArtworkField } from "./ArtworkField";
 import { MetadataFields, type MetadataValue } from "./MetadataFields";
+import ExtrasSection from "./ExtrasSection";
 import TitleTranslationsFields from "./TitleTranslationsFields";
 import { useI18n } from "../lib/i18n";
 
@@ -83,6 +84,11 @@ export default function EditSongDialog({ song, artists = [], albums = [], allGen
   }, [song.lyrics_path, song.secondary_lyrics_path, song.secondary_lyrics_label, t]);
 
   const canSubmit = title.trim() && meta.artist.trim() && lyricsLoaded && secondaryLoaded;
+  const hasExtras =
+    Object.values(titleTranslations).some((value) => value.trim() !== "") ||
+    secondaryText.trim() !== "" ||
+    secondaryFile != null ||
+    Boolean(song.secondary_lyrics_path);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -153,13 +159,6 @@ export default function EditSongDialog({ song, artists = [], albums = [], allGen
             maxLength={120}
           />
         </div>
-
-        <TitleTranslationsFields
-          defaultTitle={title.trim()}
-          value={titleTranslations}
-          onChange={setTitleTranslations}
-          inputClass={inputClass}
-        />
 
         <MetadataFields
           artists={artists}
@@ -248,78 +247,88 @@ export default function EditSongDialog({ song, artists = [], albums = [], allGen
           )}
         </div>
 
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <label className="block text-xs text-zinc-400">
-              {t("edit.secondary")}{" "}
-              <span className="text-zinc-600">{t("edit.secondaryHint")}</span>
-            </label>
-            <div className="flex rounded-lg bg-zinc-900 p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setSecondaryMode("text")}
-                className={`rounded-md px-3 py-1 transition ${
-                  secondaryMode === "text" ? "bg-rose-500 text-white" : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                {t("common.edit")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSecondaryMode("file")}
-                className={`rounded-md px-3 py-1 transition ${
-                  secondaryMode === "file" ? "bg-rose-500 text-white" : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                {t("common.file")}
-              </button>
-            </div>
-          </div>
+        <ExtrasSection hasContent={hasExtras}>
+          <TitleTranslationsFields
+            defaultTitle={title.trim()}
+            value={titleTranslations}
+            onChange={setTitleTranslations}
+            inputClass={inputClass}
+            embedded
+          />
 
-          <div className="mb-2">
-            <label className="mb-1 block text-xs text-zinc-400">
-              {t("edit.buttonLabel")}
-            </label>
-            <input
-              type="text"
-              value={secondaryLabel}
-              onChange={(e) => setSecondaryLabel(e.target.value)}
-              className={inputClass}
-              maxLength={24}
-              placeholder={t("edit.romanizedPlaceholder")}
-            />
-          </div>
-
-          {secondaryMode === "text" ? (
-            <div>
-              <textarea
-                value={secondaryText}
-                onChange={(e) => setSecondaryText(e.target.value)}
-                spellCheck={false}
-                rows={8}
-                placeholder={t("edit.secondaryPlaceholder")}
-                className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 font-mono text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 outline-none transition-colors focus:border-rose-500"
-              />
-              <p className="mt-1 text-xs text-zinc-500">
-                {t("edit.secondaryHelp")}
-              </p>
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="block text-xs text-zinc-400">
+                {t("edit.secondary")}{" "}
+                <span className="text-zinc-600">{t("edit.secondaryHint")}</span>
+              </label>
+              <div className="flex rounded-lg bg-zinc-900 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSecondaryMode("text")}
+                  className={`rounded-md px-3 py-1 transition ${
+                    secondaryMode === "text" ? "bg-rose-500 text-white" : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {t("common.edit")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSecondaryMode("file")}
+                  className={`rounded-md px-3 py-1 transition ${
+                    secondaryMode === "file" ? "bg-rose-500 text-white" : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {t("common.file")}
+                </button>
+              </div>
             </div>
-          ) : (
-            <div>
+
+            <div className="mb-2">
+              <label className="mb-1 block text-xs text-zinc-400">
+                {t("edit.buttonLabel")}
+              </label>
               <input
-                type="file"
-                accept=".lrc,.txt,text/plain"
-                onChange={(e) => setSecondaryFile(e.target.files?.[0] ?? null)}
-                className={fileClass}
+                type="text"
+                value={secondaryLabel}
+                onChange={(e) => setSecondaryLabel(e.target.value)}
+                className={inputClass}
+                maxLength={24}
+                placeholder={t("edit.romanizedPlaceholder")}
               />
-              {song.secondary_lyrics_path && !secondaryFile && (
-                <p className="mt-1 text-xs text-zinc-500">
-                  {t("edit.currentSecondaryKept")}
-                </p>
-              )}
             </div>
-          )}
-        </div>
+
+            {secondaryMode === "text" ? (
+              <div>
+                <textarea
+                  value={secondaryText}
+                  onChange={(e) => setSecondaryText(e.target.value)}
+                  spellCheck={false}
+                  rows={8}
+                  placeholder={t("edit.secondaryPlaceholder")}
+                  className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 font-mono text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 outline-none transition-colors focus:border-rose-500"
+                />
+                <p className="mt-1 text-xs text-zinc-500">
+                  {t("edit.secondaryHelp")}
+                </p>
+              </div>
+            ) : (
+              <div>
+                <input
+                  type="file"
+                  accept=".lrc,.txt,text/plain"
+                  onChange={(e) => setSecondaryFile(e.target.files?.[0] ?? null)}
+                  className={fileClass}
+                />
+                {song.secondary_lyrics_path && !secondaryFile && (
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {t("edit.currentSecondaryKept")}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </ExtrasSection>
 
         {error && <p className="text-center text-sm text-red-400">{error}</p>}
 

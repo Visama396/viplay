@@ -4,6 +4,7 @@ import type { Album, Artist, ArtworkOption, Song } from "../lib/types";
 import { uploadSong } from "../lib/upload";
 import { ArtworkField } from "./ArtworkField";
 import { MetadataFields, type MetadataValue } from "./MetadataFields";
+import ExtrasSection from "./ExtrasSection";
 import TitleTranslationsFields from "./TitleTranslationsFields";
 import { useI18n } from "../lib/i18n";
 
@@ -47,12 +48,15 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
   );
   const [secondaryText, setSecondaryText] = useState("");
   const [secondaryFile, setSecondaryFile] = useState<File | null>(null);
-  const [showSecondary, setShowSecondary] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
 
   const canSubmit = title.trim() && meta.artist.trim() && audio;
+  const hasExtras =
+    Object.values(titleTranslations).some((value) => value.trim() !== "") ||
+    secondaryText.trim() !== "" ||
+    secondaryFile != null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -77,10 +81,10 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
       lyrics: lyricsMode === "file" ? lyrics || undefined : undefined,
       lyricsText: lyricsMode === "text" ? lyricsText || undefined : undefined,
       secondaryLyrics:
-        showSecondary && secondaryMode === "file" ? secondaryFile || undefined : undefined,
+        secondaryMode === "file" ? secondaryFile || undefined : undefined,
       secondaryLyricsText:
-        showSecondary && secondaryMode === "text" ? secondaryText || undefined : undefined,
-      secondaryLyricsLabel: showSecondary ? secondaryLabel || undefined : undefined,
+        secondaryMode === "text" ? secondaryText || undefined : undefined,
+      secondaryLyricsLabel: secondaryLabel || undefined,
       uploadedBy: account.id,
     });
 
@@ -130,13 +134,6 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
             placeholder={t("upload.songTitlePlaceholder")}
           />
         </div>
-
-        <TitleTranslationsFields
-          defaultTitle={title.trim()}
-          value={titleTranslations}
-          onChange={setTitleTranslations}
-          inputClass={inputClass}
-        />
 
         <MetadataFields
           artists={artists}
@@ -233,35 +230,22 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
           )}
         </div>
 
-        <div className="rounded-xl border border-zinc-800">
-          <button
-            type="button"
-            onClick={() => setShowSecondary((s) => !s)}
-            className="flex w-full items-center justify-between px-4 py-2.5 text-left text-xs text-zinc-400 transition hover:text-white"
-            aria-expanded={showSecondary}
-          >
-            <span>
-              {t("upload.secondary")}{" "}
-              <span className="text-zinc-600">{t("upload.secondaryHint")}</span>
-            </span>
-            <span className="text-lg leading-none">{showSecondary ? "−" : "+"}</span>
-          </button>
-          {showSecondary && (
-            <div className="space-y-3 border-t border-zinc-800 p-4">
-              <div>
-                <label className="mb-1 block text-xs text-zinc-400">
-                  {t("upload.buttonLabel")}
-                </label>
-                <input
-                  type="text"
-                  value={secondaryLabel}
-                  onChange={(e) => setSecondaryLabel(e.target.value)}
-                  className={inputClass}
-                  maxLength={24}
-                  placeholder={t("upload.romanizedPlaceholder")}
-                />
-              </div>
-              <div className="flex rounded-lg bg-zinc-900 p-0.5 text-xs">
+        <ExtrasSection hasContent={hasExtras}>
+          <TitleTranslationsFields
+            defaultTitle={title.trim()}
+            value={titleTranslations}
+            onChange={setTitleTranslations}
+            inputClass={inputClass}
+            embedded
+          />
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <label className="block text-xs text-zinc-400">
+                {t("upload.secondary")}{" "}
+                <span className="text-zinc-600">{t("upload.secondaryHint")}</span>
+              </label>
+              <div className="flex shrink-0 rounded-lg bg-zinc-900 p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setSecondaryMode("text")}
@@ -281,7 +265,22 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
                   {t("common.file")}
                 </button>
               </div>
-              {secondaryMode === "text" ? (
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">
+                {t("upload.buttonLabel")}
+              </label>
+              <input
+                type="text"
+                value={secondaryLabel}
+                onChange={(e) => setSecondaryLabel(e.target.value)}
+                className={inputClass}
+                maxLength={24}
+                placeholder={t("upload.romanizedPlaceholder")}
+              />
+            </div>
+            {secondaryMode === "text" ? (
+              <div>
                 <textarea
                   value={secondaryText}
                   onChange={(e) => setSecondaryText(e.target.value)}
@@ -290,20 +289,20 @@ export default function UploadDialog({ account, artists = [], albums = [], allGe
                   placeholder={t("upload.secondaryPlaceholder")}
                   className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 font-mono text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 outline-none transition-colors focus:border-rose-500"
                 />
-              ) : (
-                <input
-                  type="file"
-                  accept=".lrc,.txt,text/plain"
-                  onChange={(e) => setSecondaryFile(e.target.files?.[0] ?? null)}
-                  className={fileClass}
-                />
-              )}
-              <p className="text-xs text-zinc-500">
-                {t("upload.secondaryHelp")}
-              </p>
-            </div>
-          )}
-        </div>
+                <p className="mt-1 text-xs text-zinc-500">
+                  {t("upload.secondaryHelp")}
+                </p>
+              </div>
+            ) : (
+              <input
+                type="file"
+                accept=".lrc,.txt,text/plain"
+                onChange={(e) => setSecondaryFile(e.target.files?.[0] ?? null)}
+                className={fileClass}
+              />
+            )}
+          </div>
+        </ExtrasSection>
 
         {(error || progress) && (
           <p className={`text-center text-sm ${error ? "text-red-400" : "text-zinc-400"}`}>

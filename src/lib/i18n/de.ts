@@ -159,6 +159,8 @@ export const de = {
   "titles.localizedHint":
     "(optional — leer bedeutet Standardtitel)",
 
+  "extras.title": "Extras",
+
   "upload.title": "Song hochladen",
   "upload.uploadingFiles": "Dateien werden hochgeladen...",
   "upload.titleLabel": "Titel *",

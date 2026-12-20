@@ -154,6 +154,8 @@ export const ja = {
   "titles.localized": "言語別のタイトル",
   "titles.localizedHint": "（任意 — 空欄ならデフォルトのタイトルを使用）",
 
+  "extras.title": "その他",
+
   "upload.title": "曲をアップロード",
   "upload.uploadingFiles": "ファイルをアップロード中...",
   "upload.titleLabel": "タイトル *",

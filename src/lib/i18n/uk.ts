@@ -162,6 +162,8 @@ export const uk = {
   "titles.localizedHint":
     "(необов'язково — порожнє поле використовує назву за замовчуванням)",
 
+  "extras.title": "Додатково",
+
   "upload.title": "Завантажити пісню",
   "upload.uploadingFiles": "Завантаження файлів...",
   "upload.titleLabel": "Назва *",

@@ -160,6 +160,8 @@ export const gl = {
   "titles.localizedHint":
     "(opcional: se queda baleiro, úsase o título predeterminado)",
 
+  "extras.title": "Extras",
+
   "upload.title": "Subir unha canción",
   "upload.uploadingFiles": "Subindo ficheiros...",
   "upload.titleLabel": "Título *",
