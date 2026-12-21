@@ -212,6 +212,30 @@ create index if not exists idx_recent_plays_song
   on public.recent_plays (song_id);
 
 -- ===========================================================================
+-- 10b. Listening sessions (yearly recap data)
+-- ===========================================================================
+-- Append-only chunks of actual listening time and qualified plays (>= 10% of
+-- the song). `local_date` is the listener's local calendar day, so a year's
+-- recap follows their timezone instead of UTC. Rows are only written for
+-- signed-in accounts; guests have no recap.
+create table if not exists public.listening_sessions (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts (id) on delete cascade,
+  song_id uuid not null references public.songs (id) on delete cascade,
+  played_at timestamptz not null default now(),
+  local_date date not null,
+  seconds integer not null default 0 check (seconds >= 0),
+  plays integer not null default 0 check (plays >= 0)
+);
+
+create index if not exists idx_listening_sessions_account_date
+  on public.listening_sessions (account_id, local_date);
+
+-- Speeds up the cascade when a song is deleted.
+create index if not exists idx_listening_sessions_song
+  on public.listening_sessions (song_id);
+
+-- ===========================================================================
 -- 11. Helper functions
 -- ===========================================================================
 create or replace function public.current_account_id()
@@ -811,6 +835,28 @@ create policy "Recent plays delete own"
   on public.recent_plays for delete
   to authenticated
   using (account_id = public.current_account_id());
+
+-- ===========================================================================
+-- 23b. Listening sessions RLS
+-- ===========================================================================
+alter table public.listening_sessions enable row level security;
+
+drop policy if exists "Listening sessions read own" on public.listening_sessions;
+drop policy if exists "Listening sessions insert own" on public.listening_sessions;
+
+-- Each account can only see and append its own listening history.
+create policy "Listening sessions read own"
+  on public.listening_sessions for select
+  to authenticated
+  using (account_id = public.current_account_id());
+
+create policy "Listening sessions insert own"
+  on public.listening_sessions for insert
+  to authenticated
+  with check (
+    account_id = public.current_account_id()
+    and (seconds > 0 or plays > 0)
+  );
 
 -- ===========================================================================
 -- 24. Storage buckets

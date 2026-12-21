@@ -15,6 +15,7 @@ import UploadDialog from "./UploadDialog";
 import PlaylistDialog from "./PlaylistDialog";
 import AccountDialog from "./AccountDialog";
 import EditSongDialog from "./EditSongDialog";
+import RecapView from "./RecapView";
 import { supabase } from "../lib/supabase";
 import { resumeAudioContext } from "../lib/audio";
 import { deleteSong } from "../lib/upload";
@@ -45,6 +46,12 @@ import {
 } from "../lib/language";
 import { I18nProvider, translate, translateError } from "../lib/i18n";
 import { songTitle } from "../lib/titles";
+import {
+  buildYearRecap,
+  fetchListeningRows,
+  getRecapYear,
+  type ListeningRow,
+} from "../lib/recap";
 import type {
   Album,
   Artist,
@@ -75,7 +82,7 @@ export default function App() {
   const [playlistDialog, setPlaylistDialog] = useState<
     { kind: "create" } | { kind: "manage"; id: string } | null
   >(null);
-  const [view, setView] = useState<"browse" | "player">("browse");
+  const [view, setView] = useState<"browse" | "player" | "recap">("browse");
   const [refreshKey, setRefreshKey] = useState(0);
   const [activePlaylist, setActivePlaylist] = useState<PlaylistWithSongs | null>(null);
   const [playlistViewOpen, setPlaylistViewOpen] = useState(false);
@@ -89,11 +96,15 @@ export default function App() {
    * server and the first client render avoids hydration mismatches; the stored
    * choice is applied in an effect below. */
   const [language, setLanguage] = useState<Language>(DEFAULT_LANGUAGE);
+  /** Previous-year recap shown during the first days of January, if any. */
+  const [recapYear, setRecapYear] = useState<number | null>(null);
+  const [recapRows, setRecapRows] = useState<ListeningRow[] | null>(null);
+  const recapAutoOpenedRef = useRef<string | null>(null);
 
   const currentSong = queue[currentIndex];
 
-  // Track listening history (server-side per account, localStorage for guests)
-  // and the shared play count used by the "Most listened" section.
+  // Track listening history (server-side per account, localStorage for guests).
+  // Play counts are recorded by the player once a listen qualifies.
   useEffect(() => {
     const id = currentSong?.id;
     if (!id) return;
@@ -103,14 +114,64 @@ export default function App() {
     } else {
       setRecentIds(recordLocalPlay(id).map((p) => p.id));
     }
-    recordSongPlay(id).then((count) => {
-      if (count == null) return;
-      setSongs((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, play_count: count } : s)),
-      );
-    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSong?.id]);
+
+  const handleSongPlayed = useCallback((songId: string) => {
+    recordSongPlay(songId).then((count) => {
+      if (count == null) return;
+      setSongs((prev) =>
+        prev.map((s) => (s.id === songId ? { ...s, play_count: count } : s)),
+      );
+    });
+  }, []);
+
+  // The yearly recap is available during the first days of January.
+  useEffect(() => {
+    const update = () => setRecapYear(getRecapYear());
+    update();
+    const timer = window.setInterval(update, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!account || recapYear == null) {
+      setRecapRows(null);
+      return;
+    }
+    let cancelled = false;
+    fetchListeningRows(account.id, recapYear).then((rows) => {
+      if (!cancelled) setRecapRows(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [account?.id, recapYear]);
+
+  const recap = useMemo(
+    () =>
+      recapYear != null && recapRows != null
+        ? buildYearRecap(recapRows, songs, recapYear)
+        : null,
+    [recapYear, recapRows, songs],
+  );
+
+  // Open the recap automatically once per account/year on the first visit
+  // during its January window.
+  useEffect(() => {
+    if (!account || recapYear == null || loading || !recap?.hasData) return;
+    const key = `${account.id}:${recapYear}`;
+    if (recapAutoOpenedRef.current === key) return;
+    recapAutoOpenedRef.current = key;
+    const storageKey = `viplay:recap-seen:${key}`;
+    try {
+      if (window.localStorage.getItem(storageKey)) return;
+      window.localStorage.setItem(storageKey, "1");
+    } catch {
+      // Storage unavailable: still open the recap once per session.
+    }
+    setView("recap");
+  }, [account?.id, recapYear, loading, recap?.hasData]);
 
   // Apply this browser's last language choice after mount (reading it during
   // render would differ between SSR and hydration). A signed-in account's
@@ -421,6 +482,7 @@ export default function App() {
 
   const goToBrowse = useCallback(() => setView("browse"), []);
   const goToPlayer = useCallback(() => setView("player"), []);
+  const openRecap = useCallback(() => setView("recap"), []);
 
   // Sidebar data/state is shared by the browse and song views.
   const artistEntries = useMemo(
@@ -575,9 +637,14 @@ export default function App() {
           artistEntries={artistEntries}
           artistKey={artistKey}
           onSelectArtist={handleSelectArtist}
+          recapYear={recap?.hasData ? recapYear : null}
+          onOpenRecap={openRecap}
         />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {!playerOpen && (
+          {view === "recap" && recap ? (
+            <RecapView recap={recap} onClose={goToBrowse} />
+          ) : null}
+          {view !== "recap" && !playerOpen && (
             <Home
               songs={songs}
               albums={albums}
@@ -620,6 +687,7 @@ export default function App() {
               shuffle={shuffle}
               onToggleShuffle={handleToggleShuffle}
               onLyricsSaved={handleLyricsSaved}
+              onSongPlayed={handleSongPlayed}
             />
           )}
         </div>

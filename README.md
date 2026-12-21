@@ -44,6 +44,13 @@ stored in Supabase Storage, with metadata kept in Postgres tables.
   per-language titles (edited in the upload/edit dialogs). The player and
   lists show the title for the selected UI language, falling back to the
   default when a translation is missing; search matches all titles.
+- Yearly listening recap for signed-in accounts, available during the first
+  seven days of January for the previous year: total listening time and plays,
+  top songs/artists/genres, active days, longest streak, and a monthly chart.
+  Plays count once at least 10% of a song has been heard, including each
+  repeat when a single song is looped. Listening time is tracked from actual
+  playback and stored per account with the listener's local date; guests are
+  not tracked and get no recap.
 
 ## Project Structure
 
@@ -62,16 +69,22 @@ stored in Supabase Storage, with metadata kept in Postgres tables.
 │   ├── auth.ts           # Supabase Auth (username + fake email), account link
 │   ├── upload.ts         # in-app song/file upload (client-side)
 │   ├── catalog.ts        # artists/albums/genres fetch + ensure, recent plays
+│   ├── listening.ts      # per-account listening session logging
+│   ├── recap.ts          # yearly recap window + aggregation
+│   ├── titles.ts         # localized song titles + search fallback
 │   ├── playlists.ts      # playlist CRUD, copy, add/remove songs
 │   ├── share.ts          # song/playlist share links (native share or copy)
 │   ├── types.ts          # Song / Playlist types
 │   └── lrc.ts            # LRC parser + karaoke sync helpers
+    ├── hooks/
+    │   └── use-listening-tracker.ts # playback time + 10% play threshold
     ├── components/
     │   ├── App.tsx           # data loading + queue state + auth gate
     │   ├── AuthScreen.tsx    # login / register (username + password)
     │   ├── UploadDialog.tsx  # in-app song upload form (logged-in users)
     │   ├── PlaylistDialog.tsx # create / edit playlist (logged-in users)
     │   ├── Home.tsx          # browse songs & playlists
+    │   ├── RecapView.tsx     # full-screen yearly recap
     │   ├── MetadataFields.tsx  # artist/album/year/genre inputs (upload + edit)
     │   ├── ArtworkField.tsx    # artwork upload or reuse an existing cover
     │   ├── ui/combobox.tsx     # autocomplete combobox (cmdk-powered)
@@ -103,7 +116,9 @@ Run the files in `supabase/migrations/` in order (`0001_init.sql`, then
 idempotent and create the tables, RLS policies, storage buckets and RPCs —
 including the `accounts.language` column and the `set_account_language` RPC
 used by the per-account language preference. Existing installs only need to
-run the newer migration files.
+run the newer migration files. New tables added to `0001_init.sql` (such as
+`song_titles` and `listening_sessions`) also require re-running that file,
+which is safe because it is idempotent.
 
 ### In-app uploads
 

@@ -13,6 +13,7 @@ import PlaylistViewDialog from "./PlaylistViewDialog";
 import ShareButton from "./ShareButton";
 import { useI18n } from "../lib/i18n";
 import { songTitle } from "../lib/titles";
+import { useListeningTracker } from "../hooks/use-listening-tracker";
 
 const VOLUME_STORAGE_KEY = "viplay.volume";
 const DEFAULT_VOLUME = 0.5;
@@ -65,6 +66,8 @@ interface PlayerProps {
   onToggleShuffle: () => void;
   /** Keeps the app's song lists in sync after saving lyrics from the player. */
   onLyricsSaved: (songId: string, lyricsPath: string | null) => void;
+  /** Called once a play qualifies (>= 10% listened, including loop repeats). */
+  onSongPlayed: (songId: string) => void;
 }
 
 export default function Player({
@@ -87,6 +90,7 @@ export default function Player({
   shuffle,
   onToggleShuffle,
   onLyricsSaved,
+  onSongPlayed,
 }: PlayerProps) {
   const { t, language } = useI18n();
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -104,6 +108,13 @@ export default function Player({
 
   const song: Song | undefined = queue[currentIndex];
   const title = song ? songTitle(song, language) : "";
+  const { markManualSeek } = useListeningTracker({
+    audioRef,
+    song,
+    account,
+    loop,
+    onPlayCounted: onSongPlayed,
+  });
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -292,6 +303,7 @@ export default function Player({
 
   const seek = (t: number) => {
     if (!audioRef.current) return;
+    markManualSeek(t);
     audioRef.current.currentTime = t;
     setCurrentTime(t);
   };
@@ -341,6 +353,7 @@ export default function Player({
     if (rect.width <= 0) return;
     const ratio = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
     const t = ratio * duration;
+    markManualSeek(t);
     el.currentTime = t;
     setCurrentTime(t);
   };
@@ -392,8 +405,10 @@ export default function Player({
       const a = audioRef.current;
       if (!a || Number.isNaN(a.currentTime)) return;
       const dur = Number.isNaN(a.duration) ? Infinity : a.duration;
-      a.currentTime = Math.min(Math.max(0, a.currentTime + delta), dur);
-      setCurrentTime(a.currentTime);
+      const target = Math.min(Math.max(0, a.currentTime + delta), dur);
+      markManualSeek(target);
+      a.currentTime = target;
+      setCurrentTime(target);
     };
     try {
       ms.setActionHandler("play", () => setPlaying(true));
@@ -405,6 +420,7 @@ export default function Player({
       ms.setActionHandler("seekto", (d) => {
         const a = audioRef.current;
         if (a && typeof d.seekTime === "number") {
+          markManualSeek(d.seekTime);
           a.currentTime = d.seekTime;
           setCurrentTime(d.seekTime);
         }
@@ -425,7 +441,7 @@ export default function Player({
         // Ignore.
       }
     };
-  }, [onPrev, onNext]);
+  }, [onPrev, onNext, markManualSeek]);
 
   // Keep the lock-screen progress bar in sync where supported.
   useEffect(() => {

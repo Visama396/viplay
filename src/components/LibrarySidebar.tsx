@@ -35,6 +35,9 @@ export interface LibrarySidebarProps {
   artistEntries: ArtistEntry[];
   artistKey: string | null;
   onSelectArtist: (key: string | null) => void;
+  /** Previous year to show in the recap link, or null outside its window. */
+  recapYear: number | null;
+  onOpenRecap: () => void;
 }
 
 /**
@@ -59,6 +62,8 @@ export default function LibrarySidebar({
   artistEntries,
   artistKey,
   onSelectArtist,
+  recapYear,
+  onOpenRecap,
 }: LibrarySidebarProps) {
   const { t } = useI18n();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -262,6 +267,17 @@ export default function LibrarySidebar({
       <SidebarFooter className="shrink-0 border-t border-zinc-800 p-4">
         {account ? (
           <div className="flex flex-col gap-2">
+            {recapYear != null && (
+              <button
+                onClick={() => {
+                  onOpenRecap();
+                  closeOnMobile();
+                }}
+                className="w-full rounded-full bg-gradient-to-r from-rose-500 to-amber-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:brightness-110"
+              >
+                {t("recap.open", { year: recapYear })}
+              </button>
+            )}
             <span className="truncate text-sm font-medium text-zinc-300">
               {account.display_name}
             </span>
