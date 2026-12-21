@@ -7,6 +7,7 @@ import {
 } from "react";
 import { DEFAULT_LANGUAGE, type Language } from "./language";
 import { es, type Dictionary, type MessageKey } from "./i18n/es";
+import { en } from "./i18n/en";
 import { de } from "./i18n/de";
 import { gl } from "./i18n/gl";
 import { uk } from "./i18n/uk";
@@ -17,6 +18,7 @@ export type Translate = (key: MessageKey, vars?: Vars) => string;
 
 const DICTIONARIES: Record<Language, Dictionary> = {
   es,
+  en,
   de,
   gl,
   uk,

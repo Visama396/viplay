@@ -88,14 +88,10 @@ export default function Home({
 
   const activeArtist = artistEntries.find((a) => a.key === artistKey) ?? null;
 
-  // The album grid and its filter belong to one artist. Searching clears the
-  // album filter so the search can reach the artist's whole catalog.
+  // The album grid and its filter belong to one artist.
   useEffect(() => {
     setAlbumKey(null);
   }, [artistKey]);
-  useEffect(() => {
-    if (query) setAlbumKey(null);
-  }, [query]);
 
   const { albums: artistAlbums, keyBySong: albumKeyBySong } = useMemo(
     () => groupArtistAlbums(songs, albums, artistKey),
@@ -105,7 +101,9 @@ export default function Home({
     artistAlbums.find((album) => album.key === albumKey) ?? null;
   const activeAlbumKey = selectedAlbum?.key ?? null;
 
-  const filtered = songs.filter((s) => {
+  // Page filters: genre, artist and album. The search box is intentionally not
+  // part of this, so typing only narrows the dropdown and leaves the page as is.
+  const catalog = songs.filter((s) => {
     if (
       genre &&
       !(s.genres ?? []).some((g) => g.toLowerCase() === genre.toLowerCase())
@@ -116,40 +114,54 @@ export default function Home({
     if (activeAlbumKey && albumKeyBySong.get(s.id) !== activeAlbumKey) {
       return false;
     }
-    if (!query) return true;
-    const q = query.toLowerCase();
-    return (
-      songTitleMatchesQuery(s, query) ||
-      s.artist.toLowerCase().includes(q) ||
-      (s.featured_artists ?? []).some((a) => a.toLowerCase().includes(q)) ||
-      (s.album ?? "").toLowerCase().includes(q) ||
-      (s.genres ?? []).some((g) => g.toLowerCase().includes(q))
-    );
+    return true;
   });
 
-  const isBrowsing = !query && !genre && !artistKey;
+  // Dropdown results search the current artist/genre scope (but not the album,
+  // so searching reaches the artist's whole catalog).
+  const searchResults = query
+    ? songs.filter((s) => {
+        if (
+          genre &&
+          !(s.genres ?? []).some((g) => g.toLowerCase() === genre.toLowerCase())
+        ) {
+          return false;
+        }
+        if (artistKey && !songArtistKeys(s).includes(artistKey)) return false;
+        const q = query.toLowerCase();
+        return (
+          songTitleMatchesQuery(s, query) ||
+          s.artist.toLowerCase().includes(q) ||
+          (s.featured_artists ?? []).some((a) => a.toLowerCase().includes(q)) ||
+          (s.album ?? "").toLowerCase().includes(q) ||
+          (s.genres ?? []).some((g) => g.toLowerCase().includes(q))
+        );
+      })
+    : catalog;
+
+  const isBrowsing = !genre && !artistKey;
 
   // The all-songs list renders in batches. Any filter change starts over so
   // the first screen is not immediately followed by a huge scrolled list.
   useEffect(() => {
     setVisibleCount(SONG_PAGE_SIZE);
     listRef.current?.scrollTo({ top: 0 });
-  }, [query, genre, artistKey, activeAlbumKey]);
+  }, [genre, artistKey, activeAlbumKey]);
 
-  const visibleSongs = filtered.slice(0, visibleCount);
+  const visibleSongs = catalog.slice(0, visibleCount);
 
   // Append the next batch when the end of the list scrolls into view. The
   // list scrolls inside its own container, so that is the observer root.
   useEffect(() => {
     const root = listRef.current;
     const sentinel = sentinelRef.current;
-    if (!root || !sentinel || visibleCount >= filtered.length) return;
+    if (!root || !sentinel || visibleCount >= catalog.length) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           setVisibleCount((count) =>
-            Math.min(count + SONG_PAGE_SIZE, filtered.length),
+            Math.min(count + SONG_PAGE_SIZE, catalog.length),
           );
         }
       },
@@ -157,7 +169,7 @@ export default function Home({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [visibleCount, filtered.length]);
+  }, [visibleCount, catalog.length]);
 
   const lastAdded = [...songs]
     .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
@@ -205,7 +217,7 @@ export default function Home({
 
       <div className="px-6 pb-3">
         <Combobox<Song>
-          items={filtered}
+          items={searchResults}
           filter={null}
           inputValue={query}
           onInputValueChange={(value) => setQuery(value)}
@@ -279,13 +291,13 @@ export default function Home({
             </button>
           </span>
           <span className="text-[11px] text-zinc-500">
-            {t("home.songCount", { count: filtered.length })}
+            {t("home.songCount", { count: catalog.length })}
           </span>
         </div>
       )}
 
       <div className="px-6 pb-6">
-        {activeArtist && !query && artistAlbums.length > 0 && (
+        {activeArtist && artistAlbums.length > 0 && (
           <div className="mb-7">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
@@ -388,7 +400,7 @@ export default function Home({
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">
             {selectedAlbum
               ? selectedAlbum.title
-              : t("common.songsCount", { count: filtered.length })}
+              : t("common.songsCount", { count: catalog.length })}
           </h2>
         ) : null}
         <div
@@ -540,14 +552,14 @@ export default function Home({
               </div>
             );
           })}
-          {!loading && visibleCount < filtered.length && (
+          {!loading && visibleCount < catalog.length && (
             <div
               ref={sentinelRef}
               aria-hidden="true"
               className="h-10 shrink-0"
             />
           )}
-          {!loading && filtered.length === 0 && (
+          {!loading && catalog.length === 0 && (
             <p className="py-16 text-center text-zinc-500">
               {t("home.noSongsFound")}
             </p>

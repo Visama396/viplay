@@ -4,6 +4,7 @@
  */
 export const LANGUAGES = [
   { code: "es", label: "Español" },
+  { code: "en", label: "English" },
   { code: "de", label: "Deutsch" },
   { code: "gl", label: "Galego" },
   { code: "uk", label: "Українська" },
